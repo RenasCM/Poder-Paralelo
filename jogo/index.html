@@ -1075,6 +1075,35 @@ function keepName(){const i=$('#nm');if(i)UI.pick.nome=i.value.trim()}
 function sanear(){S.calor=clamp(S.calor,0,100);S.esc=clamp(S.esc,0,100);S.resp=clamp(S.resp,0,100);S.paz=clamp(S.paz,0,100);S.aliados=Math.max(0,S.aliados);S.sold=Math.max(0,S.sold);S.camp=Math.max(0,S.camp);todosBairros().forEach(b=>b.apoio=clamp(b.apoio,0,100));S.equipe.forEach(a=>{a.leal=clamp(a.leal,0,100);a.conh=clamp(a.conh,0,100)})}
 
 
+/* ---------- medição (telemetria-v1) ----------
+   Só os eventos do contrato v1. Nada de nome, textos, dinheiro ou save.
+   O jogo só envia quando o site liga a medição (mensagem 'medicao'). Até lá, guarda poucos eventos na memória.
+   Se algo falhar aqui, o jogo continua: tudo fica dentro de try/catch. */
+const MED={ativo:null,fila:[],max:40,enviar:null};
+const MED_UF=['SP','PE','PR','MT'],MED_ORI=['cria','comer','herd','cont','raul'];
+function medId(pref){const a=new Uint8Array(12);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<12;i++)a[i]=Math.floor(Math.random()*256)}return pref+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
+function medir(evento,extra){try{
+ if(MED.ativo===false||!S||!S.pid)return;
+ const d={v:1,evento,partida:S.pid,origem:S.ori,uf:S.est,semana:S.w,id:medId('ev_')};
+ if(extra&&extra.conquista)d.conquista=String(extra.conquista);
+ if(!MED_UF.includes(d.uf)||!MED_ORI.includes(d.origem)||!Number.isSafeInteger(d.semana))return;
+ if(MED.ativo===true&&MED.enviar)MED.enviar(d);else{MED.fila.push(d);if(MED.fila.length>MED.max)MED.fila.shift()}
+}catch(e){}}
+function medicaoLigar(ativo){MED.ativo=!!ativo;if(!MED.ativo){MED.fila=[];return}const f=MED.fila;MED.fila=[];if(MED.enviar)f.forEach(d=>{try{MED.enviar(d)}catch(e){}})}
+/* partida nova: identificador aleatório, nunca derivado do nome */
+{const novo0=novo;novo=function(p){novo0(p);try{S.pid=medId('run_');medir('state_selected');medir('origin_selected');medir('game_start')}catch(e){}}}
+/* retomada: save antigo ganha identificador uma vez, sem marcos retroativos */
+{const start0=start;start=function(data){const tinha=!!S;start0(data);try{if(!S||tinha&&!(data&&data.S))return;let gravar=false;if(!S.pid){S.pid=medId('run_');gravar=true}if(gravar)save();medir('game_resume')}catch(e){}}}
+/* semanas 1 e 10: só na passagem certa, depois de avançar de verdade */
+{const av0=avancar;avancar=function(){const w0=S?S.w:null;av0();try{if(S&&w0!==null&&S.w===w0+1){if(S.w===1)medir('week_1_complete');if(S.w===10)medir('week_10_complete')}}catch(e){}}}
+/* conquista: só quando entra uma conquista nova */
+{const cq0=conquista;conquista=function(id,nome){const n=S&&S.conq?S.conq.length:0;cq0(id,nome);try{if(S&&S.conq&&S.conq.length>n)medir('achievement_unlocked',{conquista:id})}catch(e){}}}
+/* tutorial: pular e concluir são eventos diferentes */
+document.addEventListener('click',ev=>{try{
+ if(ev.target.closest('#onb-pular'))medir('tutorial_skip');
+ else if(ev.target.closest('#onb-prox')&&UI.onb!=null&&UI.onb>=ONB.length-1)medir('tutorial_complete');
+}catch(e){}},true);
+
 /* ---------- início ---------- */
 function start(data){let d=data&&data.S?data.S:null;if(!d){try{const t=localStorage.getItem('pp-save');if(t)d=JSON.parse(t)}catch(e){}}if(d&&d.v===1&&precisaRaul(d)&&!temRaul()){window.PP_PENDENTE=d;d=null}if(d&&d.v===1)S=d;if(S){delete S.fim;if(typeof S.cargo==='string')S.cargo={id:S.cargo,city:S.cargoCity??S.start,ate:elecWeek(2032),seg:1};if(S.cand&&S.cand.cargo)S.cand={id:S.cand.cargo,city:S.cand.city};S.conq=S.conq||[];S.hist=S.hist||[];S.preso=S.preso||0;S.pausa=S.pausa||0;S.ineleg=S.ineleg||0;S.seg2=S.seg2||null;S.ap=Math.min(S.ap,apMax());if(S.ori==='cria'&&!S.car)S.car={cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu grupo',chefe:null,traco:'justo',rival:pick(NOMES.rua),padrinho:'a1',trib:0};if(S.ori==='raul'&&!S.car&&!S.raulFim)S.car={k:'r',cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu esquema',chefe:null,traco:'justo',rival:pick(NOMES.jov),padrinho:'a1',trib:0,centrais:1};S.zap=S.zap||[];S.posts=S.posts||[];S.bio=S.bio||[];S.ext=S.ext||[];if(!S.clima)sortearClima();UI.city=S.start}render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
@@ -1091,6 +1120,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   let travas = { pagos: [], liberados: [] };
   let espera = null; // o que fazer quando o módulo do Raul chegar: {acao:'comecar'} ou {acao:'carregar', dados, slot}
   if (window.PP_PENDENTE) espera = { acao: 'carregar', dados: window.PP_PENDENTE, slot: window.PP_PENDENTE.slotNuvem || null };
+
+  // Medição: o jogo só envia telemetria-v1 depois que o site manda {tipo:'medicao', ativo:true}.
+  try { MED.enviar = d => enviar({ tipo: 'telemetria-v1', dados: d }) } catch (e) { }
 
   const salvarLocal = window.save;
   window.save = function () {
@@ -1149,6 +1181,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
       if (window.PP_PENDENTE) aviso('Este save é do Modo Raul. Assine para continuar.');
     }
     else if (m.tipo === 'creditar' && m.id) creditar(m);
+    else if (m.tipo === 'medicao') { try { medicaoLigar(m.ativo === true) } catch (e) { } }
   });
 
   document.addEventListener('click', ev => {
@@ -1159,7 +1192,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
     enviar({ tipo: 'precisa-modo', modo: 'raul' });
   }, true);
 
-  enviar({ tipo: 'pronto', temJogo: !!S, modo: S ? S.ori : null, semana: S ? S.w : null, slot: S ? S.slotNuvem || null : null, temRaul: temRaul(), pendente: window.PP_PENDENTE ? 'raul' : null });
+  enviar({ tipo: 'pronto', temJogo: !!S, modo: S ? S.ori : null, semana: S ? S.w : null, slot: S ? S.slotNuvem || null : null, temRaul: temRaul(), pendente: window.PP_PENDENTE ? 'raul' : null, medicao: 1 });
   if (espera) enviar({ tipo: 'precisa-modo', modo: 'raul' });
 })();
 </script>
