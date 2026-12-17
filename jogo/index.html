@@ -385,7 +385,7 @@ function novo(p){
  if(p.ori==='comer'){S.limpo=30000;S.resp=5;S.negs.push({t:'lava',city:p.cid,usado:0})}
  if(p.ori==='herd'){S.sujo=3000;S.limpo=20000;S.aliados=2;S.esc=15;S.resp=10;c.bairros.forEach(x=>x.apoio+=20)}
  if(p.ori==='cont'){S.limpo=12000;S.resp=5}
- if(p.ori==='raul'){S.sujo=2000;S.limpo=0;S.resp=5;S.labia=10;S.estilo=0;S.segu=300;S.consc=0;S.equipe[0].papel='Parceiro de corre';S.equipe[1].nome=pick(NOMES.jov);S.equipe[1].papel='Laranja das contas';S.equipe[2].nome=pick(NOMES.mc);S.equipe[2].papel='Produtor musical';iniciaRaul()}
+ if(p.ori==='raul'){S.sujo=2000;S.limpo=0;S.resp=5;S.labia=10;S.estilo=0;S.segu=300;S.consc=0;S.equipe[0].papel='Parceiro de corre';S.equipe[1].nome=pick(NOMES.jov);S.equipe[1].papel='Laranja das contas';S.equipe[2].nome=pick(NOMES.mc);S.equipe[2].papel='Produtor musical';if(typeof iniciaRaul==='function')iniciaRaul()}
  UI.city=p.cid;S.ap=apMax();
  log('A partida começa','Você chega a '+c.nome+' ('+e.nome+'). Duas cidades, seis bairros em cada, três grupos rivais por cidade.','info');
  S.zap=[];S.posts=[];S.bio=[];S.ext=[];sortearClima();bio('Chega a '+c.nome+' como '+(p.ori==='raul'?'um moleque com celular e ambição':ORIGENS.find(o=>o.id===p.ori).nome.toLowerCase())+'.');
@@ -607,155 +607,11 @@ const MOD_EV=[
   {l:'Atrasar os pagamentos',d:'risco de quebra sobe · escândalo +5',f:()=>{S.pir.risco+=.15;S.esc+=5;return'Os grupos de mensagem começaram a desconfiar.'}}]}];
 EV.push(...MOD_EV);
 
-/* ---------- modo Raul: golpe digital e ostentação ---------- */
-NOMES.jov=comb(['Kauã','Ryan','Kevin','Lorena','Yasmin','Wesley','Emily','Thiago','Nicole','Luan','Bia','Jhonatan','Ketlyn','Davi'],['da Zona Leste','do Grajaú','Vidal','Santos','Rocha','Lima','Barros','Nunes']);
-NOMES.mc=['MC '+'Leléo','MC Dudu Prata','MC Kadu','DJ Guizão','MC Neném','Produtor Biel Beats','DJ Lelê','MC Tavinho','Produtora Mari Hits','MC Jottinha'];
-const VIT=['Dona Aparecida, 71 anos, aposentada. Era o dinheiro do remédio do mês. A filha fez uma vaquinha para cobrir.','Seu Valdir, 58, dono de uma mercearia. Perdeu o capital de giro e atrasou o salário do ajudante.','Jéssica, 24, caixa de supermercado. Era o salário inteiro. Entrou no cheque especial pela primeira vez.','Seu Osvaldo, 80, viúvo. Agora não atende o telefone de ninguém, nem dos netos.','Márcia, 45, diarista. Era a reserva para consertar o telhado. Choveu dentro de casa na semana seguinte.','Pedro, 31, motorista de aplicativo. Perdeu a parcela do carro e ficou duas semanas parado.','Dona Lurdes, 66, costureira. Teve vergonha de contar para a família e guardou tudo sozinha.','Cláudio, 52, dono de uma oficina. Teve de demitir dois funcionários.','Rosa, 39, mãe solo. Era o dinheiro da matrícula da escola do filho.','Seu Nelson, 74, aposentado. Passou a desconfiar de todo mundo, até do banco de verdade.','Larissa, 19, estudante. Era o dinheiro da primeira viagem da vida. Cancelou.','Seu Joaquim, 69, ex-metalúrgico. Teve um pico de pressão no dia e passou a noite no hospital.'];
-const raulOk=()=>S.raulFim?'Você largou o golpe':'';
-const labF=()=>1+(S.labia||0)/100;
-function vitima(){S.pend.push({id:'vitima',v:{i:Math.floor(rnd()*VIT.length)}})}
-MODOS.raul={nome:'Modo Raul',cor:'pink',intro:'Golpe digital, ostentação e queda. Ostentar dá seguidores e respeito e também é o que te entrega. Do outro lado de cada golpe tem uma pessoa.',acts:[
- {id:'op1',g:'Operações',l:()=>'Rodada pequena de golpes',c:()=>'você',ef:()=>'R$ '+(1.5*labF()).toFixed(1).replace('.',',')+' a '+(4*labF()).toFixed(1).replace('.',',')+' mil sujos · rastro digital +3 · '+((S.labia||0)<25?'lábia sobe devagar':'já não ensina nada'),r:'baixo',req:raulOk,
-  run:()=>{const v=rr(1500,4000)*labF();S.sujo+=v;S.rastro+=3*rastroMul();S.calor+=1;if((S.labia||0)<25)labOp(.3);S.opW=S.w;S.lastOp=v;log('Rodada pequena: '+fmtK(v),'Ninguém ficou rico. Alguém ficou mais pobre.','rua')}},
- {id:'op2',g:'Operações',l:()=>'Rodada média com o parceiro',c:()=>'parceiro de corre',ef:()=>'R$ '+(6*labF()).toFixed(1).replace('.',',')+' a '+(14*labF()).toFixed(1).replace('.',',')+' mil sujos · rastro +7 · operações dão no máximo 0,6 de lábia por semana',r:'medio',req:()=>raulOk()||(!ativo('a1')?'Seu parceiro não está disponível':(S.labia||0)<20?'Precisa de lábia 20':''),
-  run:()=>{const v=rr(6000,14000)*labF();S.sujo+=v;S.rastro+=7*rastroMul();S.calor+=3;labOp(.5);S.opW=S.w;S.lastOp=v;const a=aide('a1');a.conh=clamp(a.conh+4,0,100);log('Rodada média: '+fmtK(v),'O parceiro dividiu a tela com você a noite inteira.','rua');if(ch(.4))vitima()}},
- {id:'op3',g:'Operações',l:()=>'Golpe grande',c:()=>'parceiro + laranja',ef:()=>'R$ '+(20*labF()).toFixed(0)+' a '+(45*labF()).toFixed(0)+' mil sujos · rastro +14 · calor +6',r:'alto',cd:3,req:()=>raulOk()||(!ativo('a1')||!ativo('a2')?'Precisa do parceiro e da laranja das contas':(S.labia||0)<40?'Precisa de lábia 40':''),
-  run:()=>{setCd('op3',3);const v=rr(20000,45000)*labF();S.sujo+=v;S.rastro+=14*rastroMul();S.calor+=6;labOp(.6);S.opW=S.w;S.lastOp=v;['a1','a2'].forEach(i=>{const a=aide(i);a.conh=clamp(a.conh+6,0,100)});log('Golpe grande: '+fmtK(v),'O dinheiro passou por três contas antes de virar dinheiro vivo.','grave');vitima()}},
- {id:'op4',g:'Operações',l:()=>'Montar uma central com a equipe',c:()=>'equipe inteira',ef:()=>'R$ '+(50*labF()).toFixed(0)+' a '+(100*labF()).toFixed(0)+' mil sujos · rastro +22 · todo mundo passa a saber muito',r:'alto',cd:4,req:()=>raulOk()||(S.equipe.filter(a=>a.st==='ativo').length<3?'Precisa da equipe inteira ativa':(S.labia||0)<60?'Precisa de lábia 60':''),
-  run:()=>{setCd('op4',4);const v=rr(50000,100000)*labF();S.sujo+=v;S.rastro+=22*rastroMul();S.calor+=10;labOp(.6);S.opW=S.w;S.lastOp=v;S.equipe.forEach(a=>a.conh=clamp(a.conh+10,0,100));log('Central rende '+fmtK(v),'Uma semana inteira de operação. Muita gente do outro lado.','grave');vitima()}},
- {id:'roupa',g:'Ostentação',sem:1,l:()=>'Roupa e tênis de grife',c:()=>'R$ 3 mil sujos',ef:()=>'estilo +6 · seguidores +300',r:'baixo',req:()=>falta('sujo',3000),
-  run:()=>{S.sujo-=3000;S.estilo=(S.estilo||0)+6;S.segu+=300;feedPost('Kit novo, quem gostou?');log('Look novo','Kit completo, etiqueta à mostra.','info')}},
- {id:'festa',g:'Ostentação',sem:1,l:()=>'Camarote com os amigos',c:()=>'R$ 8 mil sujos',ef:()=>'estilo +10 · seguidores +1.500 · rastro +2 · paz −3',r:'medio',req:()=>falta('sujo',8000),
-  run:()=>{S.sujo-=8000;S.estilo+=10;S.segu+=1500;feedPost('Camarote lotado #asbebêquergin');S.rastro+=2*rastroMul();S.paz-=3;log('Noite no camarote','Garrafa com vela, vídeo de tudo.','info')}},
- {id:'viagem',g:'Ostentação',sem:1,l:()=>'Viagem com fotos',c:()=>'R$ 15 mil sujos',ef:()=>'estilo +14 · seguidores +3.000 · rastro +3',r:'medio',req:()=>falta('sujo',15000),
-  run:()=>{S.sujo-=15000;S.estilo+=14;S.segu+=3000;feedPost('Vista de hoje');S.rastro+=3*rastroMul();log('Viagem com fotos','Praia, piscina e legenda com indireta.','info')}},
- {id:'carro',g:'Ostentação',sem:1,show:()=>!S.carrao,l:()=>'Carro importado',c:()=>'R$ 80 mil sujos',ef:()=>'estilo +25 e nunca cai abaixo de 10 · seguidores +8.000 · rastro +8 · escândalo +6',r:'alto',req:()=>falta('sujo',80000),
-  run:()=>{S.sujo-=80000;S.carrao=1;feedPost('Chegou a nave');S.estilo+=25;S.segu+=8000;S.rastro+=8*rastroMul();S.esc+=6;log('Carro importado na garagem','Pago em dinheiro vivo. A concessionária anotou.','grave')}},
- {id:'post',g:'Ostentação',l:()=>'Postar a ostentação',c:()=>'1 ação',ef:()=>'seguidores +'+Math.round((S.estilo||0)*80).toLocaleString('pt-BR')+' · respeito +'+Math.max(1,Math.round((S.estilo||0)/10))+' · rastro e escândalo sobem com o estilo',r:'medio',req:()=>(S.estilo||0)<5?'Precisa de estilo 5':'',
-  run:()=>{feedPost(pick(['Mais um dia de vitória','Foco no corre','Quem duvidou tá vendo','Deus é fiel, o resto é consequência']));if(ch(.25+S.estilo/200)&&ATIVOS().length<5)novoContato();S.segu+=Math.round(S.estilo*80);S.resp+=Math.max(1,Math.round(S.estilo/10));S.rastro+=(1+S.estilo*.05)*rastroMul();S.esc+=2+S.estilo*.05;log('Post bombou','Comentários pedindo "ensina", e outros perguntando de onde vem.','info')}},
- {id:'quebrada',g:'Quebrada',sem:1,l:()=>'Ajudar a quebrada',c:()=>'R$ 3 mil sujos',ef:()=>'apoio +10 nos bairros · respeito +3',r:'baixo',req:()=>falta('sujo',3000),
-  run:()=>{S.sujo-=3000;S.cities[UI.city].bairros.forEach(b=>b.apoio=clamp(b.apoio+10,0,100));S.resp+=3;log('Ajuda na quebrada','Cesta, gás e uma festa para a criançada.','pol')}},
- {id:'devolve',g:'Quebrada',sem:1,l:()=>'Devolver parte, sem se identificar',c:()=>'R$ 5 mil sujos',ef:()=>'consciência −8',r:'baixo',req:()=>(S.consc||0)<5?'Sua consciência está tranquila':falta('sujo',5000),
-  run:()=>{S.sujo-=5000;S.consc=Math.max(0,S.consc-8);log('Dinheiro devolvido','Uma transferência sem nome para quem perdeu.','info')}},
- {id:'mc',g:'Saídas',show:()=>!S.raulFim,sem:1,l:()=>'Largar o golpe e viver da música',c:()=>'100 mil seguidores',ef:()=>'shows pagam em limpo toda semana · as operações acabam',r:'baixo',req:()=>S.segu<100000?'Precisa de 100 mil seguidores':(S.estilo||0)<40?'Precisa de estilo 40':'',
-  run:()=>{S.raulFim='mc';S.mc=1;conquista('mc','Virou MC');log('Virou MC','A fama do golpe virou plateia. Agora a renda vem do palco.','pol')}},
- {id:'emp',g:'Saídas',show:()=>!S.raulFim,sem:1,l:()=>'Virar empresário',c:()=>'R$ 150 mil limpos',ef:()=>'as operações acabam e você entra no comércio ilegal do modo principal',r:'medio',req:()=>falta('limpo',150000),
-  run:()=>{S.raulFim='emp';S.ori='comer';conquista('emp','Virou empresário');log('Virou empresário','O golpista agora assina contrato. O rastro vem junto.','pol')}},
- {id:'sair',g:'Saídas',show:()=>!S.raulFim,sem:1,l:()=>'Sair de tudo e devolver metade',c:()=>'consciência 50',ef:()=>'metade do dinheiro sujo volta para as vítimas · rastro cai pela metade',r:'baixo',req:()=>(S.consc||0)<50?'Precisa de consciência 50':'',
-  run:()=>{const v=Math.round(S.sujo/2);S.sujo-=v;S.rastro*=.5;S.consc=Math.max(0,S.consc-30);S.paz=clamp(S.paz+25,0,100);S.raulFim='saiu';conquista('saiu','Saiu do golpe');log('Saiu do golpe','Devolveu '+fmtK(v)+'. Não apaga o que aconteceu, mas é um começo.','pol')}}]};
-MOD_EV.push(
- {id:'vitima',w:0,c:()=>null,t:()=>'Do outro lado da tela',x:v=>VIT[v.i],o:[
-  {l:'Seguir em frente',d:'consciência +4',f:()=>{S.consc=(S.consc||0)+4;return'Você fechou o aplicativo de notícias.'}},
-  {l:'Mandar uma parte de volta',d:'R$ 3 mil sujos · consciência +1',f:()=>{if(S.sujo<3000){S.consc+=4;return'Não tinha como mandar nada.'}S.sujo-=3000;S.consc+=1;return'Uma transferência sem remetente.'}}]},
- {id:'clipe',w:4,c:()=>S.ori==='raul'&&S.segu>5000?{}:null,t:()=>'Convite para clipe de funk',x:()=>'Um produtor quer você e o seu carro no próximo clipe.',o:[
-  {l:'Aparecer no clipe',d:'seguidores +8 mil · estilo +10 · rastro +6 · escândalo +6',f:()=>{S.segu+=8000;S.estilo+=10;S.rastro+=6*rastroMul();S.esc+=6;return'Seu rosto em 2 milhões de visualizações.'}},
-  {l:'Mandar só o carro',d:'seguidores +3 mil · rastro +2',f:()=>{S.segu+=3000;S.rastro+=2*rastroMul();return'O carro virou estrela. Você ficou atrás da câmera.'}},
-  {l:'Recusar',d:'nada muda',f:()=>'O produtor chamou outro.'}]},
- {id:'expoe',w:4,c:()=>S.ori==='raul'&&S.esc>25?{}:null,t:()=>'Perfil que expõe golpistas posta seu rosto',x:()=>'Um perfil com milhares de seguidores juntou seus posts com relatos de vítimas.',o:[
-  {l:'Apagar as redes',d:'seguidores −50% · escândalo −15 · estilo −10',f:()=>{S.segu=Math.round(S.segu/2);S.esc=Math.max(0,S.esc-15);S.estilo=Math.max(0,S.estilo-10);return'Sumiu da internet. Por enquanto.'}},
-  {l:'Responder no story',d:'escândalo +15 · seguidores +20%',f:()=>{S.esc+=15;S.segu=Math.round(S.segu*1.2);return'A treta rendeu seguidores e um print a mais no inquérito.'}},
-  {l:'Sumir por um tempo',d:'2 semanas parado · escândalo −20',f:()=>{S.pausa=2;S.esc=Math.max(0,S.esc-20);return'Celular desligado, casa da tia no interior.'}}]},
- {id:'parceiro',w:3,c:()=>S.ori==='raul'&&ativo('a1')&&(S.estilo||0)>20?{}:null,t:v=>aide('a1').nome+' quer ostentar mais que você',x:()=>'Seu parceiro acha que merece uma parte maior e anda postando demais.',o:[
-  {l:'Dividir mais',d:'R$ 5 mil sujos · lealdade +15',f:()=>{S.sujo=Math.max(0,S.sujo-5000);const a=aide('a1');a.leal=clamp(a.leal+15,0,100);return'Ele ficou satisfeito.'}},
-  {l:'Cortar ele do esquema',d:'perde o parceiro · risco de delação',f:()=>{const a=aide('a1');a.st='fora';if(a.conh>40&&ch(.4)){S.org.mp.ab=true;S.org.mp.pr+=20;return'Ele saiu falando demais. O Ministério Público ouviu.'}return'Ele saiu calado.'}},
-  {l:'Deixar como está',d:'rastro +8',f:()=>{S.rastro+=8*rastroMul();return'Os posts dele também levam até você.'}}]},
- {id:'bloqueio',w:4,c:()=>S.ori==='raul'&&S.opW>=S.w-1&&S.lastOp>3000?{}:null,t:()=>'Banco bloqueia o dinheiro da semana',x:()=>'A conta da laranja foi travada para análise.',o:[
-  {l:'Aceitar a perda',d:'perde parte da última operação',f:()=>{const v=Math.round(S.lastOp*.6);S.sujo=Math.max(0,S.sujo-v);return'Perdeu '+fmtK(v)+'.'}},
-  {l:'Arriscar outra operação para cobrir',d:'rastro +10 · 30% de abrir investigação',f:()=>{S.rastro+=10*rastroMul();if(ch(.3)){S.org.mp.ab=true;S.org.mp.pr+=15;return'O banco comunicou as autoridades.'}return'Cobriu o buraco. Por pouco.'}}]},
- {id:'mae',w:3,c:()=>S.ori==='raul'&&(S.consc||0)>25&&!S.raulFim?{}:null,t:()=>'Sua mãe reconhece uma vítima no jornal',x:()=>'Ela viu a reportagem e perguntou se você tem a ver com isso.',o:[
-  {l:'Contar a verdade',d:'paz −10 · consciência +10',f:()=>{S.paz-=10;S.consc+=10;return'Ela chorou. Depois pediu para você parar.'}},
-  {l:'Negar',d:'paz −15',f:()=>{S.paz-=15;return'Ela fingiu que acreditou.'}},
-  {l:'Prometer parar',d:'consciência +5 · paz +5',f:()=>{S.consc+=5;S.paz+=5;return'Você prometeu. Agora tem que cumprir.'}}]});
-EV.push(...MOD_EV.slice(-6));
-
-/* ---------- Vitrine: rede social e relacionamentos do modo Raul ---------- */
-const DM_NOMES={f:['Thayná','Kamilly','Bruna','Yasmin','Lorrany','Gabi','Duda','Isa','Rayssa','Letícia','Stefany','Ágatha','Mirella','Jady','Bia','Nathy'],m:['Kauan','Pietro','Igor','Matheus','Caíque','Breno','Lucca','Davi','Enzo','Juan']};
-const DM_TIPOS={
- influ:{rot:'Influenciadora',rotm:'Influenciador',dica:'Muitos seguidores. Quer alguém com status.',cor:'blue'},
- quebrada:{rot:'Da sua quebrada',rotm:'Da sua quebrada',dica:'Te conhece de antes da fama.',cor:'olive'},
- gin:{rot:'Musa do camarote',rotm:'Rei do camarote',dica:'Gosta de festa e de quem paga a rodada.',cor:'gold'},
- fake:{rot:'Empresária de eventos',rotm:'Empresário de eventos',dica:'Muito interessada no seu trabalho.',cor:'blue'}};
-const CM=['que isso, patrão','ensina o corre aí','tá podendo hein','quero ser você quando crescer','as bebê quer gin','chama no direct','vida de cinema','esse carro é alugado kkk','respeita o moleque','marca a gente na próxima','foto de quem venceu na vida','#asbebêquergin','o pai tá on','manda o pix do gin kkk'];
-const CM_EXP=['de onde vem esse dinheiro?','já vi esse perfil num exposed','golpista','cadê o dinheiro da minha tia?','printei','tá na mira, hein'];
-const handle=()=>{if(!S.handle)S.handle=(slug(S.nome&&S.nome!=='Você'?S.nome:'raul')||'raul')+pick(['.oficial','_real','.vida','dacz','.rico','_mil']);return '@'+S.handle};
-const relMul=()=>1+(S.labia||0)/60+(S.estilo||0)/60;
-const ATIVOS=()=>(S.dms||[]).filter(d=>d.st!=='ex');
-function feedPost(t){S.feed=S.feed||[];S.fid=(S.fid||0)+1;const seg=S.segu||0;const n=3,pool=S.esc>30?CM.concat(CM_EXP,CM_EXP):CM;const cm=[];for(let i=0;i<n;i++)cm.push({u:pick(ACC)[1],t:pick(pool)});S.feed.push({id:S.fid,w:S.w,t,lk:Math.round(seg*(.03+rnd()*.07)+rnd()*40),cm});if(S.feed.length>30)S.feed.shift()}
-function novoDM(){const tipos=[['quebrada',.3],['influ',.3],['gin',.25],['fake',.15]];let r=rnd(),tp='influ';for(const [k,p] of tipos){if(r<p){tp=k;break}r-=p}
- if(tp==='fake'&&S.rastro<30&&S.esc<20)tp='influ';const g='f';const nome=pick(DM_NOMES[g]);
- S.dmid=(S.dmid||0)+1;S.dms=S.dms||[];S.dms.push({id:S.dmid,nome,g,user:slug(nome)+pick(['.oficial','_','.vip','zinha','_real','.mrs']).replace('zinha',g==='m'?'zinho':'zinha'),tipo:tp,idade:rr(21,34),rel:tp==='quebrada'?12:5,st:'dm',lastW:-1,lastSai:-1,lastGin:-1,w0:S.w});S.vnew=(S.vnew||0)+1;
- const d=S.dms[S.dms.length-1];if(tp==='gin')feedPost('Hoje tem! #asbebêquergin');return d}
-function dmRot(d){const t=DM_TIPOS[d.tipo];return d.g==='m'?t.rotm:t.rot}
-function stRot(d){if(d.tipo==='socio')return{dm:'Conversando',parceiro:'Parceiro',socio:'Sócio',ex:'Já era'}[d.st];return{dm:'Conversando',ficando:'Ficando',namoro:'Namorando',ex:'Já era'}[d.st]}
-function dmAcao(id,a){const d=(S.dms||[]).find(x=>x.id===+id);if(!d)return;if(d.tipo==='socio'){const t=socioAcao(d,a);sanear();save();toast(t);return render()}const m=relMul();let t='';
- if(a==='resp'){if(d.lastW===S.w)return toast('Já respondeu nesta semana');d.lastW=S.w;d.rel+=4*m;t='Papo rendeu.'}
- else if(a==='sai'){if(d.lastSai===S.w)return toast('Já saíram nesta semana');if(S.sujo<2000)return toast('Falta dinheiro sujo');S.sujo-=2000;d.lastSai=S.w;d.lastW=S.w;d.rel+=9*m;S.estilo+=2;if(d.tipo==='quebrada')S.paz=clamp(S.paz+2,0,100);else S.paz=clamp(S.paz-1,0,100);t='Saíram. Rendeu foto e assunto.';if(d.tipo!=='quebrada')feedPost('Rolê de hoje')}
- else if(a==='gin'){if(d.lastGin===S.w)return toast('O gin da semana já foi');if(S.sujo<1500)return toast('Falta dinheiro sujo');S.sujo-=1500;d.lastGin=S.w;d.lastW=S.w;d.rel+=7*m*(d.tipo==='gin'||d.tipo==='influ'?1.5:.8);S.estilo+=1;t=d.tipo==='quebrada'?'Gin pago, mas '+(d.g==='m'?'ele':'ela')+' preferia conversa.':'As bebê quer gin, e o gin chegou.'}
- else if(a==='assumir'){if(d.rel<70)return toast('Precisa de relacionamento 70');const ant=S.dms.find(x=>x.st==='namoro'&&x.id!==d.id);if(ant){ant.st='ex';S.esc+=8;log('Exposed no story','@'+ant.user+' soube pela internet e postou uma indireta para todo mundo ver.','grave')}d.st='namoro';S.segu+=Math.round(1500*m);feedPost('Oficial.');t='Agora é oficial no perfil.';bio('Assumiu namoro com '+d.nome+'.')}
- else if(a==='fim'){const era=d.st;d.st='ex';if(era==='namoro'&&d.tipo==='influ'){S.esc+=6;t=(d.g==='m'?'Ele':'Ela')+' postou indireta. Escândalo subiu.'}else if(d.tipo==='quebrada'){S.paz=clamp(S.paz-8,0,100);t='Doeu dos dois lados.'}else t='Bloqueado.'}
- d.rel=clamp(d.rel,0,100);atualizaSt(d);sanear();save();toast(t);render()}
-function atualizaSt(d){if(d.tipo==='socio'){if(d.st==='dm'&&d.rel>=30){d.st='parceiro';log(d.nome+' virou parceiro','Já topa fazer corre junto.','info');S.vnew=(S.vnew||0)+1}if(d.st==='parceiro'&&d.rel<10)d.st='ex';return}if(d.st==='dm'&&d.rel>=30){d.st='ficando';log('Ficando com '+d.nome,'@'+d.user+' agora responde tudo em segundos.','info');S.vnew=(S.vnew||0)+1}if(d.st==='ficando'&&d.rel<10){d.st='ex';log(d.nome+' sumiu','Visualizou e não respondeu mais.','info')}}
-function vitrineSemana(){if(S.ori!=='raul'&&!S.mc)return;S.dms=S.dms||[];
- const chance=.15+(S.estilo||0)/200+Math.min(S.segu||0,1e5)/4e5;if(ATIVOS().length<5&&ch(Math.min(.75,chance)))novoContato();
- socioSemana();
- for(const d of S.dms){if(d.st==='ex')continue;if(d.tipo==='socio'){if(d.lastW<S.w-1&&d.w0<S.w-1)d.rel-=2;d.rel=clamp(d.rel,0,100);atualizaSt(d);continue}if(d.lastW<S.w-1&&d.w0<S.w-1)d.rel-=d.st==='namoro'?2:3;
-  const liga=d.st==='ficando'||d.st==='namoro',nam=d.st==='namoro';
-  if(d.tipo==='quebrada'&&liga){S.paz=clamp(S.paz+(nam?3:1.5),0,100);S.consc=(S.consc||0)+.5}
-  if(d.tipo==='influ'&&nam){S.segu=Math.round(S.segu*1.02);S.esc+=.8;S.estilo+=1}
-  if(d.tipo==='gin'&&liga){S.estilo+=1;if(d.lastGin<S.w-1)d.rel-=6}
-  if(d.tipo==='fake'&&liga){S.org.pol.ab=true;S.org.pol.pr+=nam?8:4;if(!d.alerta&&(d.rel>=60||S.org.pol.pr>=60)){d.alerta=1;S.agend.push({id:'fake',w:S.w+1,v:{id:d.id}})}}
-  d.rel=clamp(d.rel,0,100);atualizaSt(d)}
- const ex=S.dms.filter(d=>d.st==='ex');if(ex.length>6){const keep=new Set(ex.slice(-6).map(d=>d.id));S.dms=S.dms.filter(d=>d.st!=='ex'||keep.has(d.id))}}
-MOD_EV.push(
- {id:'gin',w:4,c:()=>S.ori==='raul'&&ROM().length&&(S.segu||0)>1500?{}:null,t:()=>'As bebê quer gin',x:()=>'No camarote, a mesa inteira olhando para você. Alguém puxa o refrão do brega funk do momento, e o recado é claro: as bebê quer gin.',o:[
-  {l:'Pagar o gin para a mesa toda',d:'R$ 4 mil sujos · estilo +8 · relacionamentos +15 · seguidores +1 mil · escândalo +3',f:()=>{if(S.sujo<4000)return'Não tinha dinheiro. A mesa percebeu.';S.sujo-=4000;S.estilo+=8;S.segu+=1000;S.esc+=3;ROM().forEach(d=>{d.rel=clamp(d.rel+15,0,100);d.lastGin=S.w;atualizaSt(d)});feedPost('A mesa é nossa #asbebêquergin');return'O vídeo da mesa rodou a cidade inteira.'}},
-  {l:'Só para quem está com você',d:'R$ 1,5 mil sujos · relacionamento principal +10',f:()=>{if(S.sujo<1500)return'Nem isso dava.';S.sujo-=1500;const d=ROM().sort((a,b)=>b.rel-a.rel)[0];d.rel=clamp(d.rel+10,0,100);d.lastGin=S.w;atualizaSt(d);return d.nome+' gostou da atenção.'}},
-  {l:'Fingir que não viu',d:'relacionamentos −10 · estilo −3',f:()=>{ROM().forEach(d=>{d.rel=clamp(d.rel-10,0,100);atualizaSt(d)});S.estilo=Math.max(0,S.estilo-3);return'Virou meme do jeito errado: o mão de vaca do camarote.'}}]},
- {id:'fake',w:0,c:()=>null,t:()=>'Tem algo estranho nesse perfil',x:v=>{const d=S.dms.find(x=>x.id===v.id);return (d?d.nome:'Esse contato')+' pergunta demais sobre como você ganha dinheiro. '+((S.labia||0)>=40?'Sua lábia percebe: o perfil foi criado há poucos meses e as fotos antigas não existem.':'Mas a conversa é tão boa...')},o:[
-  {l:'Bloquear e apagar as conversas',d:'perde o contato · rastro −5',f:v=>{const d=S.dms.find(x=>x.id===v.id);if(d)d.st='ex';S.rastro=Math.max(0,S.rastro-5);return'Bloqueado. Se era quem você acha, já tinham o que precisavam?'}},
-  {l:'Continuar a conversa',d:'relacionamento sobe · polícia junta provas',f:v=>{const d=S.dms.find(x=>x.id===v.id);if(d)d.rel=clamp(d.rel+10,0,100);S.org.pol.pr+=15;if(S.org.pol.pr>=90)return'Era um perfil da polícia. Os prints já estão no inquérito.';return'A conversa continua. Do outro lado alguém anota.'}}]});
-EV.push(...MOD_EV.slice(-2));
-const VACT=[
- {k:'story',l:'Postar story do dia',c:'grátis · 1 por semana',ef:()=>'seguidores +'+fmtSeg(Math.round(200+(S.estilo||0)*30))+' · escândalo +1 · pode chegar direct',ok:()=>'',run:()=>{S.segu+=Math.round(200+S.estilo*30);S.esc+=1;if(ch(.2)&&ATIVOS().length<5)novoContato();return'Story no ar. Visualizações subindo.'}},
- {k:'coment',l:'Responder comentários',c:'grátis · 1 por semana',ef:()=>'seguidores +1% · relacionamentos +2',ok:()=>'',run:()=>{S.segu=Math.round(S.segu*1.01);ATIVOS().forEach(d=>{d.rel=clamp(d.rel+2,0,100);atualizaSt(d)});return'Respondeu um por um. A galera gostou da atenção.'}},
- {k:'live',ap:1,l:'Fazer uma live',c:'1 ação',ef:()=>'seguidores +'+fmtSeg(Math.round((S.estilo||0)*100+200))+' · escândalo +5 · chance de novos contatos',ok:()=>'',run:()=>{S.segu+=Math.round(S.estilo*100+200);S.esc+=5;S.rastro+=1*rastroMul();feedPost('Live de hoje: '+pick(['papo reto','respondendo vocês','tour pela casa nova']));if(ch(.45)&&ATIVOS().length<5)novoContato();return'Live encerrada. Muita gente nova chegando.'}},
- {k:'trend',ap:1,cd:2,l:'Gravar o desafio #asbebêquergin',c:'1 ação · a cada 2 semanas',ef:()=>'seguidores +'+fmtSeg(Math.round(1500+(S.estilo||0)*60))+' · estilo +3 · escândalo +2',ok:()=>'',run:()=>{S.segu+=Math.round(1500+S.estilo*60);S.estilo+=3;S.esc+=2;feedPost('Entrei na trend #asbebêquergin');return'O vídeo entrou na trend. Comentário mais curtido: "e o gin, patrão?"'}},
- {k:'collab',ap:1,cd:3,l:'Collab com outro perfil',c:'1 ação · 20 mil seguidores',ef:()=>'seguidores +8% · '+fL(.5)+' · escândalo +3',ok:()=>(S.segu||0)<20000?'Precisa de 20 mil seguidores':'',run:()=>{S.segu=Math.round(S.segu*1.08);ganhaLab(.5);S.esc+=3;feedPost('Collab de respeito');return'Os dois perfis cresceram juntos.'}},
- {k:'sorteio',cd:4,l:'Sortear um celular para os seguidores',c:'R$ 7 mil sujos',ef:()=>'seguidores +15% · escândalo +3 · rastro +3',ok:()=>falta('sujo',7000),run:()=>{S.sujo-=7000;S.segu=Math.round(S.segu*1.15);S.esc+=3;S.rastro+=3*rastroMul();feedPost('Sorteio valendo celular novo');return'Milhares de comentários. Alguém perguntou se o sorteio é de verdade.'}},
- {k:'comprar',cd:2,l:'Comprar seguidores',c:'R$ 2 mil sujos',ef:()=>'seguidores +5 mil · 30% de ser exposto como fake',ok:()=>falta('sujo',2000),run:()=>{S.sujo-=2000;S.segu+=5000;if(ch(.3)){S.esc+=6;S.estilo=Math.max(0,S.estilo-3);return'Um perfil mostrou que metade dos seus seguidores é robô.'}return'Número bonito no perfil.'}},
- {k:'apagar',cd:3,l:'Apagar posts antigos',c:'grátis',ef:()=>'escândalo −8 · rastro −2 · seguidores −3%',ok:()=>'',run:()=>{S.esc=Math.max(0,S.esc-8);S.rastro=Math.max(0,S.rastro-2);S.segu=Math.round(S.segu*.97);S.feed=(S.feed||[]).slice(-6);return'Limpou o perfil. Alguém já tinha printado.'}},
- {k:'fechar',cd:4,l:'Fechar o perfil por uma semana',c:'grátis',ef:()=>'escândalo −12 · seguidores −5% · estilo −4',ok:()=>'',run:()=>{S.esc=Math.max(0,S.esc-12);S.segu=Math.round(S.segu*.95);S.estilo=Math.max(0,S.estilo-4);return'Perfil privado. Silêncio por uns dias.'}}];
-function vActOk(a){if(S.raulFim==='saiu'&&a.k!=='apagar'&&a.k!=='fechar')return'Você saiu dessa vida';S.vcd=S.vcd||{};if(!a.cd&&!a.ap&&S.vcd[a.k]===S.w)return'Já fez nesta semana';if(a.cd&&S.vcd[a.k]!=null&&S.w-S.vcd[a.k]<a.cd)return'De novo em '+(a.cd-(S.w-S.vcd[a.k]))+' semana(s)';if(a.ap&&S.ap<1)return'Sem ações nesta semana';return a.ok()}
-function vAct(k){const a=VACT.find(x=>x.k===k);if(!a)return;const m=vActOk(a);if(m)return toast(m);if(a.ap&&!gastaAP())return;S.vcd[a.k]=S.w;const t=a.run();sanear();save();toast(t);render()}
-
-function socioCard(d){const ex=d.st==='ex',x9=d.x9&&(S.labia||0)>=35&&!ex;return `<article class="dm soc${ex?' ex':''}"><div class="row"><span class="av" style="--c:var(--olive)">${esc(ini(d.nome))}</span><div class="who"><b>${esc(d.nome)}, ${d.idade}</b><small>@${esc(d.user)} · do corre</small></div><span class="chip st-${d.st}">${stRot(d)}</span></div>
-<div class="relbar"><span>Confiança</span><b>${Math.round(d.rel)}</b></div><div class="bar rel soc"><i style="width:${d.rel}%"></i></div>
-<p class="note">${x9?'Faz pergunta demais sobre a sua equipe. Desconfie.':d.st==='socio'?'Sócio: uma parte dos golpes dele vem para você toda semana. Ele também sabe muito sobre você.':'Com confiança 60, vira sócio nos golpes.'}</p>
-${ex?'':`<div class="dmact"><button class="btn small" data-dm="${d.id}:resp" ${d.lastW===S.w?'disabled':''}><span><b>Responder</b><small>grátis</small></span></button><button class="btn small" data-dm="${d.id}:corre" ${d.lastSai===S.w||S.ap<1||S.raulFim?'disabled':''}><span><b>Fazer um corre junto</b><small>1 ação</small></span></button>${d.st!=='socio'?`<button class="btn small" data-dm="${d.id}:socio" ${d.rel<60?'disabled':''}><span><b>Fechar sociedade</b><small>${d.rel<60?'precisa de 60':'sócio'}</small></span></button>`:''}<button class="btn small" data-dm="${d.id}:fim"><span><b>Cortar</b></span></button></div>`}</article>`}
-function vitrineHTML(){const t=UI.vt||'feed';const dms=(S.dms||[]).slice().sort((a,b)=>(a.st==='ex')-(b.st==='ex')||b.rel-a.rel);
- const nov=(S.dms||[]).filter(d=>d.w0===S.w&&d.st!=='ex').length;
- let h=`<div class="apptop"><button class="btn small" data-app="home" aria-label="Voltar">‹</button><h2>Vitrine</h2></div>
-<div class="vprof"><span class="av big" style="--c:var(--pink)">${esc(ini(S.nome||'Você'))}</span><div><b>${esc(handle())}</b><div class="vst"><span><b>${(S.feed||[]).length}</b> posts</span><span><b>${fmtSeg(S.segu||0)}</b> seguidores</span><span><b>${Math.round(S.estilo||0)}</b> status</span><span><b>${Math.round(S.labia||0)}</b> lábia</span></div></div></div>
-<p class="trend">Em alta: <b>#asbebêquergin</b></p>
-<div class="tabs"><button class="tab" data-vt="feed" aria-pressed="${t==='feed'}">Feed</button><button class="tab" data-vt="dm" aria-pressed="${t==='dm'}">Direct${nov?' · '+nov+' novo'+(nov>1?'s':''):''}</button></div>`;
- if(t==='feed'){h+=`<h3 class="lbl">O que fazer no perfil</h3><div class="act">${VACT.map(a=>{const m=vActOk(a);return ab('v-'+a.k,a.l,a.c,{ef:a.ef(),dis:m,free:!a.ap})}).join('')}</div><h3 class="lbl">Seus posts</h3>`;
-  h+=(S.feed||[]).slice().reverse().map(p=>`<article class="vpost"><div class="vimg"><span>${esc(p.t)}</span></div><div class="vmeta"><b>♥ ${p.lk.toLocaleString('pt-BR')}</b> · ${dataSem(p.w).replace('semana de ','')}</div>${p.cm.map(c=>`<p class="vcm"><b>@${esc(c.u)}</b> ${esc(c.t)}</p>`).join('')}</article>`).join('')||'<p class="intro">Nenhum post ainda. Ostente para aparecer aqui.</p>'}
- else{h+=`<p class="intro">Com elas, o relacionamento cresce com a sua lábia e o seu status. Com eles, o que cresce é a confiança para virar sócio nos golpes. Nem todo mundo é quem diz ser.</p>`;
-  h+=dms.length?dms.map(d=>{if(d.tipo==='socio')return socioCard(d);const tp=DM_TIPOS[d.tipo],ex=d.st==='ex',fakeHint=d.tipo==='fake'&&(S.labia||0)>=40&&!ex;return `<article class="dm${ex?' ex':''}"><div class="row">${`<span class="av" style="--c:var(--${tp.cor})">${esc(ini(d.nome))}</span>`}<div class="who"><b>${esc(d.nome)}, ${d.idade}</b><small>@${esc(d.user)} · ${dmRot(d)}</small></div><span class="chip st-${d.st}">${stRot(d)}</span></div>
-<div class="relbar"><span>Relacionamento</span><b>${Math.round(d.rel)}</b></div><div class="bar rel"><i style="width:${d.rel}%"></i></div>
-<p class="note">${fakeHint?'Perfil novo, quase sem fotos antigas. Pergunta muito do seu trabalho.':tp.dica}${d.tipo==='quebrada'?' Melhora a paz em casa.':d.tipo==='influ'?' Namorando: seguidores e status sobem, escândalo também.':d.tipo==='gin'?' Sobe seu estilo, mas cobra o gin toda semana.':''}</p>
-${ex?'':`<div class="dmact"><button class="btn small" data-dm="${d.id}:resp" ${d.lastW===S.w?'disabled':''}><span><b>Responder</b><small>grátis</small></span></button><button class="btn small" data-dm="${d.id}:sai" ${d.lastSai===S.w||S.sujo<2000?'disabled':''}><span><b>Chamar pra sair</b><small>R$ 2 mil</small></span></button><button class="btn small" data-dm="${d.id}:gin" ${d.lastGin===S.w||S.sujo<1500?'disabled':''}><span><b>Pagar o gin</b><small>R$ 1,5 mil</small></span></button>${d.st==='ficando'?`<button class="btn small" data-dm="${d.id}:assumir" ${d.rel<70?'disabled':''}><span><b>Assumir</b><small>${d.rel<70?'precisa de 70':'namoro'}</small></span></button>`:''}<button class="btn small" data-dm="${d.id}:fim"><span><b>${d.st==='namoro'?'Terminar':'Bloquear'}</b></span></button></div>`}</article>`}).join(''):'<p class="intro">Ninguém chamou ainda. Ostente, poste e faça lives para atrair contatos.</p>'}
- if(t==='dm')S.vnew=0;return h}
-const fmtSeg=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' mi':n>=1000?(n/1000).toFixed(n>=1e5?0:1).replace('.',',')+' mil':String(n);
-
-function raulSemana(){let lim=0;if(S.ori!=='raul'&&!S.mc)return{rua:0,lim:0};
- S.estilo=Math.max(S.carrao?10:0,(S.estilo||0)-2);S.segu=Math.round(S.segu+S.segu*(S.estilo/4000)*Math.max(0,1-S.segu/3e6)+S.estilo*15);S.resp+=S.estilo*.02;
- if(!S.raulFim){S.rastro+=S.estilo*.03*rastroMul();S.esc+=S.estilo*.04}
- vitrineSemana();
- if(S.trafico&&!S.preso){S.calor+=3;if(S.calor>=50&&ch(.05+(S.calor-50)/500)){prisao(rr(20,52));log('Flagrante na boca','A polícia entrou na quebrada e você estava lá.','grave')}}
- if(S.mc){lim=Math.round(Math.min(S.segu,1.5e6)*.02);S.rastro=Math.max(0,S.rastro-1)}
- return{rua:0,lim}}
-
+/* ---------- comum a todos os modos (fica no jogo base) ---------- */
+const fmtN=n=>Math.round(n||0).toLocaleString('pt-BR');
+const ehR=()=>!!(S&&S.car&&S.car.k==='r');
+const temRaul=()=>!!MODOS.raul;
+const precisaRaul=d=>!!d&&(d.ori==='raul'||!!d.mc||!!(d.car&&d.car.k==='r'));
 function modoHTML(){const M=MODOS[S.ori];if(!M)return'';return `<div class="sec modo" id="s-modo" style="--c:var(--${M.cor})"><h3>${M.nome}</h3><p class="intro">${M.intro}</p>${S.ori==='cria'||S.ori==='raul'?carreiraHTML():''}${(()=>{const gs=[...new Set(M.acts.map(a=>a.g||''))];return gs.map(g=>`${g?`<h4 class="grp">${g}</h4>`:''}<div class="act">${M.acts.filter(a=>(a.g||'')===g&&(!a.show||a.show())).map(a=>ab('m-'+a.id,a.l(),a.c(),{ef:a.ef(),r:a.r,free:a.sem,dis:bloqueio('m-')||(!a.sem&&S.ap<1?'Sem ações nesta semana':'')||a.req()||(a.cd?cdTxt(a.id):'')})).join('')}</div>`).join('')})()}</div>`}
 
 const evDef=id=>EV.find(e=>e.id===id);
@@ -778,7 +634,7 @@ function avancar(){
  {let lr=.5;for(const n of S.negs){lim+=NEG[n.t].renda;const l=NEG[n.t].limpa||1.5;lr+=n.usado>=NEG[n.t].cap?l/2:l;n.usado=0}S.rastro=Math.max(0,S.rastro-lr)}
  for(const k of S.contratos){lim+=k.por;k.resta--}S.contratos=S.contratos.filter(k=>k.resta>0);
  const K=CG();if(K){lim+=K.sal;const alvo=K.esf==='mun'?S.cities[S.cargo.city].bairros:todosBairros();alvo.forEach(b=>b.apoio+=K.em)}
- {const mx=modoSemana(),rx=raulSemana();if(S.ori==='cria'&&S.car&&S.car.cargo==='dono')rua*=.85;rua+=mx.rua+carreiraSemana();lim+=mx.lim+rx.lim}S.sujo+=rua;S.limpo+=lim;
+ {const mx=modoSemana(),rx=typeof raulSemana==='function'?raulSemana():{rua:0,lim:0};if(S.ori==='cria'&&S.car&&S.car.cargo==='dono')rua*=.85;rua+=mx.rua+carreiraSemana();lim+=mx.lim+rx.lim}S.sujo+=rua;S.limpo+=lim;
  const folha=S.sold*120;const relF=folha;if(S.sujo>=folha)S.sujo-=folha;else{const sai=Math.min(S.sold,2);S.sold-=sai;S.resp-=5;S.sujo=Math.max(0,S.sujo-folha/2);log('Folha atrasada','Sem dinheiro sujo para pagar a rua: '+sai+' soldado(s) foram embora.','grave')}
  if(rua>0)log('Semana na rua: '+fmt(rua),'Dinheiro sujo entrou dos pontos.','rua');
  /* rivais */
@@ -815,7 +671,7 @@ function avancar(){
  if(S.seg2&&S.w===S.seg2.w)segundoTurno();
  if(S.paz<=0&&!S.pausa&&!S.pend.some(p=>p.id==='crise'))S.pend.push({id:'crise',v:{}});
  checarConquistas();
- sortearEventos();dilemaSemana();
+ sortearEventos();if(typeof dilemaSemana==='function')dilemaSemana();
  const nw=snap();S.rel={w:w0,rua,lim,folha:relF,d:Object.fromEntries(Object.keys(nw).map(k=>[k,nw[k]-prev[k]])),news:S.log.filter(l=>(l.id||0)>id0).map(l=>({h:l.h,k:l.k}))};vidaSemana(S.rel,id0);S.ext=S.ext||[];S.ext.push({w:w0,rua:S.rel.rua,lim:S.rel.lim,folha:S.rel.folha});if(S.ext.length>12)S.ext.shift();const gz=S.rel.news.find(n=>n.k==='grave'||n.k==='pol')||S.rel.news[0];S.rel.clip=gz?gz.h:null;UI.showRel=true;
  save();render();window.scrollTo({top:0});
 }
@@ -949,122 +805,6 @@ document.addEventListener('pointerdown',e=>{const m=e.target.closest&&e.target.c
 document.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.mv=true;if(drag.mv&&(UI.zoom||1)>1){UI.px=drag.px+dx;UI.py=drag.py+dy;ajustaPan()}});
 document.addEventListener('pointerup',()=>{if(drag&&drag.mv){UI.dragged=true;setTimeout(()=>UI.dragged=false,50)}drag=null});
 
-/* ---------- modo Raul: lábia lenta e uma decisão por semana ---------- */
-function labOp(n){if(S.labW!==S.w){S.labW=S.w;S.labS=0}const r=Math.max(0,.6-(S.labS||0));const v=Math.min(n,r);if(v>0){S.labS=(S.labS||0)+v;ganhaLab(v)}}
-function ganhaLab(n){const g=Math.max(.05,n*(1-(S.labia||0)/100));S.labia=Math.round(((S.labia||0)+g)*10)/10;return g}
-const fL=n=>'lábia +'+String(n).replace('.',',');
-const DIL=[
- {id:'veterano',de:'tiao',t:'Um veterano do corre oferece mentoria',x:'Ele rodou por anos sem cair e diz que pode te ensinar a ler as pessoas. Mas ele não faz nada de graça.',o:[
-  {l:'Pagar a mentoria',d:'R$ 6 mil sujos · '+fL(4)+' · rastro +3',f:()=>{if(S.sujo<6000)return'Faltou dinheiro. Ele riu e foi embora.';S.sujo-=6000;ganhaLab(4);S.rastro+=3*rastroMul();return'Uma semana ouvindo histórias. Você aprendeu mais do que esperava.'}},
-  {l:'Pedir de graça e ficar devendo',d:fL(2)+' · ele vai cobrar depois',f:()=>{ganhaLab(2);S.agend.push({id:'dil_cobra',w:S.w+rr(3,6),v:{}});return'Ele topou. E anotou a dívida.'}},
-  {l:'Recusar',d:'nada muda',f:()=>'Você prefere aprender sozinho.'}]},
- {id:'cobra',de:'tiao',t:'O veterano veio cobrar',x:'Ele quer uma parte da próxima operação ou um favor que você não vai gostar.',c:()=>null,o:[
-  {l:'Pagar em dinheiro',d:'R$ 8 mil sujos',f:()=>{S.sujo=Math.max(0,S.sujo-8000);return'Dívida quitada.'}},
-  {l:'Fazer o favor',d:'rastro +8 · calor +6',f:()=>{S.rastro+=8*rastroMul();S.calor+=6;return'Você guardou uma coisa que não era sua. Agora tem seu nome nela.'}}]},
- {id:'bico',de:'casa',t:'Um amigo oferece vaga de vendedor',x:'Loja de celulares, carteira assinada, meta de vendas. Vender de verdade também treina a conversa.',o:[
-  {l:'Aceitar por um tempo',d:'R$ 3 mil limpos · '+fL(2)+' · estilo −4 · paz +5',f:()=>{S.limpo+=3000;ganhaLab(2);S.estilo=Math.max(0,S.estilo-4);S.paz=clamp(S.paz+5,0,100);return'Bateu a meta no primeiro mês. A mãe ficou orgulhosa.'}},
-  {l:'Recusar',d:'estilo +2',f:()=>{S.estilo+=2;return'"Trabalhar pros outros? Eu não."'}}]},
- {id:'podcast',de:'rafa',t:'Convite para um podcast da quebrada',x:'O apresentador quer saber "como o moleque venceu".',o:[
-  {l:'Ir e contar a sua versão',d:'seguidores +5 mil · '+fL(1)+' · escândalo +8',f:()=>{S.segu+=5000;ganhaLab(1);S.esc+=8;feedPost('Corte do podcast');return'O corte viralizou. Nos comentários, alguém perguntou de onde vem o dinheiro.'}},
-  {l:'Ir e falar só de música',d:'seguidores +2 mil',f:()=>{S.segu+=2000;return'Papo leve, ninguém desconfiou.'}},
-  {l:'Recusar',d:'nada muda',f:()=>'Quem aparece demais cai.'}]},
- {id:'virada',de:'info',t:'Alguém tenta aplicar o golpe em você',x:'Uma mensagem bem feita, com urgência e um nome conhecido. É o seu próprio jogo, do outro lado.',o:[
-  {l:'Desconfiar e testar a conversa',d:'com lábia 25 você percebe e ganha '+fL(2)+' · sem lábia perde R$ 3 mil',f:()=>{if((S.labia||0)>=25){ganhaLab(2);return'Você reconheceu cada passo. Aprendeu vendo de fora.'}S.sujo=Math.max(0,S.sujo-3000);return'Caiu. R$ 3 mil a menos e uma lição.'}},
-  {l:'Ignorar',d:'nada muda',f:()=>'Apagou a mensagem.'}]},
- {id:'chips',de:'tiao',t:'Hora de trocar celulares e chips?',x:'O parceiro acha que os aparelhos da equipe já estão marcados.',c:()=>S.rastro>15&&!S.raulFim,o:[
-  {l:'Trocar tudo',d:'R$ 5 mil sujos · rastro −10',f:()=>{if(S.sujo<5000)return'Sem dinheiro para trocar.';S.sujo-=5000;S.rastro=Math.max(0,S.rastro-10);return'Aparelhos novos, números novos.'}},
-  {l:'Deixar como está',d:'rastro +4',f:()=>{S.rastro+=4*rastroMul();return'Economizou. Por enquanto.'}}]},
- {id:'irmao',de:'casa',t:'Seu irmão de 20 anos quer entrar no corre',x:'Ele viu o carro, as roupas, as fotos. Quer o mesmo.',c:()=>!S.raulFim,o:[
-  {l:'Colocar ele na equipe',d:'lábia da equipe ajuda: '+fL(1)+' · paz −8 · consciência +6',f:()=>{ganhaLab(1);S.paz=clamp(S.paz-8,0,100);S.consc=(S.consc||0)+6;return'A mãe parou de falar com você.'}},
-  {l:'Proibir e pagar um curso para ele',d:'R$ 4 mil · paz +8',f:()=>{const m=S.limpo>=4000?'limpo':'sujo';S[m]=Math.max(0,S[m]-4000);S.paz=clamp(S.paz+8,0,100);return'Ele ficou bravo. Um dia vai entender.'}}]},
- {id:'sumir',de:'tiao',t:'Uma semana sem ostentar, só observando',x:'O parceiro sugere ficar na sombra e estudar o corre dos outros.',o:[
-  {l:'Topar',d:fL(2)+' · estilo −6 · seguidores −2% · escândalo −5',f:()=>{ganhaLab(2);S.estilo=Math.max(0,S.estilo-6);S.segu=Math.round(S.segu*.98);S.esc=Math.max(0,S.esc-5);return'Ninguém te viu. Você viu tudo.'}},
-  {l:'Nem pensar',d:'estilo +3',f:()=>{S.estilo+=3;return'Sumir é para quem tem medo.'}}]},
- {id:'preso',de:'tiao',t:'Um conhecido foi preso e pede advogado',x:'Ele não é da equipe, mas sabe quem você é.',o:[
-  {l:'Pagar o advogado',d:'R$ 8 mil · rastro −3',f:()=>{const m=S.sujo>=8000?'sujo':'limpo';S[m]=Math.max(0,S[m]-8000);S.rastro=Math.max(0,S.rastro-3);return'Ele vai lembrar disso.'}},
-  {l:'Não se envolver',d:'40% de ele falar o seu nome',f:()=>{if(ch(.4)){S.org.mp.ab=true;S.org.mp.pr+=12;return'No depoimento, seu apelido apareceu.'}return'Ele ficou calado.'}}]},
- {id:'intima',de:'adv',t:'Intimação para depor como testemunha',x:'Um caso de outra pessoa, mas a delegacia quer ouvir você.',c:()=>S.rastro>25,o:[
-  {l:'Ir com advogado',d:'R$ 5 mil limpos · rastro −5',f:()=>{if(S.limpo<5000){S.org.mp.pr+=8;return'Sem dinheiro para advogado. Você gaguejou.'}S.limpo-=5000;S.rastro=Math.max(0,S.rastro-5);return'Disse pouco e disse certo.'}},
-  {l:'Ir sozinho, na lábia',d:'com lábia 40: rastro −8 e '+fL(1)+' · sem lábia: investigação',f:()=>{if((S.labia||0)>=40){S.rastro=Math.max(0,S.rastro-8);ganhaLab(1);return'O delegado anotou e te liberou.'}S.org.mp.ab=true;S.org.mp.pr+=15;return'Você falou demais.'}},
-  {l:'Não ir',d:'calor +10',f:()=>{S.calor+=10;return'Agora você é procurado para explicar por que não foi.'}}]},
- {id:'laranja',de:'celina',t:'A laranja quer sair',x:'Disse que o banco ligou e ela está com medo.',c:()=>ativo('a2')&&!S.raulFim,o:[
-  {l:'Convencer a ficar',d:'com lábia 30 ela fica e a lealdade sobe · sem lábia, rastro +5',f:()=>{const a=aide('a2');if((S.labia||0)>=30){a.leal=clamp(a.leal+12,0,100);return'Ela ficou mais calma.'}S.rastro+=5*rastroMul();a.leal=clamp(a.leal-10,0,100);return'Ela ficou, mas contou para alguém.'}},
-  {l:'Pagar mais para ela',d:'R$ 4 mil sujos · lealdade +15',f:()=>{S.sujo=Math.max(0,S.sujo-4000);const a=aide('a2');a.leal=clamp(a.leal+15,0,100);return'Dinheiro acalma.'}},
-  {l:'Deixar ela sair',d:'perde a laranja · rastro −6',f:()=>{aide('a2').st='fora';S.rastro=Math.max(0,S.rastro-6);return'Uma conta a menos ligada a você.'}}]},
- {id:'exame',de:'casa',t:'Sua mãe precisa de dinheiro para um exame',x:'Ela não pediu. Você ficou sabendo pela sua tia.',o:[
-  {l:'Pagar com dinheiro limpo',d:'R$ 3 mil limpos · paz +10',f:()=>{if(S.limpo<3000)return'Você não tinha limpo. Pagou do outro jeito.';S.limpo-=3000;S.paz=clamp(S.paz+10,0,100);return'Ela agradeceu sem perguntar nada.'}},
-  {l:'Pagar com o dinheiro do corre',d:'R$ 3 mil sujos · paz +5 · consciência +4',f:()=>{S.sujo=Math.max(0,S.sujo-3000);S.paz=clamp(S.paz+5,0,100);S.consc=(S.consc||0)+4;return'Ela perguntou de onde veio. Você mudou de assunto.'}},
-  {l:'Dizer que não tem',d:'paz −10',f:()=>{S.paz=clamp(S.paz-10,0,100);return'A tia pagou. A família inteira ficou sabendo.'}}]},
- {id:'livefamoso',de:'rafa',t:'Um perfil grande chama para live juntos',x:'Milhões de seguidores. Ele quer o seu carro e a sua história.',c:()=>(S.segu||0)>10000,o:[
-  {l:'Entrar na live',d:'seguidores +10% · escândalo +6 · '+fL(1),f:()=>{S.segu=Math.round(S.segu*1.1);S.esc+=6;ganhaLab(1);return'Você segurou uma conversa com milhares assistindo.'}},
-  {l:'Mandar o parceiro',d:'seguidores +3% · ele passa a saber mais',f:()=>{S.segu=Math.round(S.segu*1.03);const a=aide('a1');if(a)a.conh=clamp(a.conh+5,0,100);return'Ele adorou os holofotes.'}},
-  {l:'Recusar',d:'nada muda',f:()=>'Mistério também é estratégia.'}]},
- {id:'replica',de:'tiao',t:'Réplica de grife por um quinto do preço',x:'Ninguém vai perceber. Ou vai?',o:[
-  {l:'Comprar a réplica',d:'R$ 800 · estilo +4 · 40% de ser exposto como fake',f:()=>{S.sujo=Math.max(0,S.sujo-800);S.estilo+=4;if(ch(.4)){S.esc+=4;S.segu=Math.round(S.segu*.97);return'Um perfil de moda marcou você: "é réplica".'}return'Passou batido.'}},
-  {l:'Só original',d:'R$ 3 mil · estilo +6',f:()=>{if(S.sujo<3000)return'Ficou para a próxima.';S.sujo-=3000;S.estilo+=6;return'Etiqueta verdadeira.'}}]},
- {id:'musica',de:'rafa',t:'O produtor quer gravar a sua primeira música',x:'Ele diz que você tem presença. O estúdio é caro.',c:()=>!S.mc,o:[
-  {l:'Gravar',d:'R$ 6 mil · seguidores +4 mil · estilo +5 · '+fL(1),f:()=>{const m=S.limpo>=6000?'limpo':'sujo';if(S[m]<6000)return'Sem dinheiro para o estúdio.';S[m]-=6000;S.segu+=4000;S.estilo+=5;ganhaLab(1);feedPost('Lançamento hoje');return'A faixa rodou na quebrada. Palco também treina a conversa.'}},
-  {l:'Ainda não',d:'nada muda',f:()=>'O produtor disse que a porta fica aberta.'}]},
- {id:'exposedlido',de:'info',t:'Um perfil juntou relatos das vítimas',x:'Não fala o seu nome. Fala do que pessoas como você fazem.',o:[
-  {l:'Ler tudo',d:'consciência +6 · '+fL(1),f:()=>{S.consc=(S.consc||0)+6;ganhaLab(1);return'Você entendeu melhor do que gostaria como as pessoas confiam.'}},
-  {l:'Não ler',d:'nada muda',f:()=>'Você rolou a tela.'}]}];
-DIL.forEach(d=>{EV.push({id:'dil_'+d.id,w:0,c:()=>null,t:()=>d.t,x:()=>d.x,o:d.o});EV_DE['dil_'+d.id]=d.de});
-function dilemaSemana(){if(S.ori!=='raul'||S.preso)return;S.dilU=S.dilU||[];let pool=DIL.filter(d=>d.id!=='cobra'&&!S.dilU.includes(d.id)&&(!d.c||d.c()));if(!pool.length){S.dilU=[];pool=DIL.filter(d=>d.id!=='cobra'&&(!d.c||d.c()))}if(!pool.length)return;const d=pick(pool);S.dilU.push(d.id);if(S.dilU.length>10)S.dilU.shift();S.pend.unshift({id:'dil_'+d.id,v:{}})}
-
-
-/* ---------- modo Raul: sócios, eventos, publi e tráfico ---------- */
-DM_TIPOS.socio={rot:'Do corre',rotm:'Do corre',dica:'Quer fechar parceria em golpes.',cor:'olive'};
-const ROM=()=>ATIVOS().filter(d=>d.tipo!=='socio');
-const SOC=()=>ATIVOS().filter(d=>d.tipo==='socio');
-function novoContato(){const homem=rnd()<.3&&SOC().length<2;if(!homem&&ROM().length>=3)return null;if(homem){const nome=pick(DM_NOMES.m);S.dmid=(S.dmid||0)+1;S.dms=S.dms||[];const d={id:S.dmid,nome,g:'m',user:slug(nome)+pick(['.corre','_zl','.vip','_real','.mil']),tipo:'socio',x9:rnd()<.18,idade:rr(21,38),rel:8,st:'dm',lastW:-1,lastSai:-1,lastGin:-1,w0:S.w};S.dms.push(d);S.vnew=(S.vnew||0)+1;return d}return novoDM()}
-function socioAcao(d,a){const m=relMul();let t='';
- if(a==='resp'){if(d.lastW===S.w)return'Já respondeu nesta semana';d.lastW=S.w;d.rel+=4*m;t='Papo reto. Ele gostou da sua conversa.'}
- else if(a==='corre'){if(raulOk())return raulOk();if(d.lastSai===S.w)return'Já fizeram um corre nesta semana';if(!gastaAP())return'Sem ações nesta semana';d.lastSai=S.w;d.lastW=S.w;const v=Math.round(rr(3000,8000)*labF()*(1+d.rel/100));S.sujo+=v;S.rastro+=5*rastroMul();d.rel+=8*m;if(d.x9){S.org.pol.ab=true;S.org.pol.pr+=6}t='Corre com '+d.nome+': '+fmtK(v)+'.';log('Corre em parceria: '+fmtK(v),d.nome+' trouxe o esquema, você trouxe a lábia.','rua')}
- else if(a==='socio'){if(d.rel<60)return'Precisa de confiança 60';d.st='socio';t=d.nome+' agora é seu sócio: uma parte dos golpes dele vem para você toda semana.';bio('Fechou sociedade com '+d.nome+'.')}
- else if(a==='fim'){const era=d.st;d.st='ex';if(era==='socio'&&ch(.3)){S.org.mp.ab=true;S.org.mp.pr+=15;t='Ele saiu falando. O Ministério Público ouviu.'}else t='Cortou a parceria.'}
- d.rel=clamp(d.rel,0,100);atualizaSt(d);return t}
-function socioSemana(){for(const d of SOC()){if(d.st==='parceiro'&&d.rel<10){d.st='ex';continue}if(d.st==='socio'&&!S.raulFim&&!S.preso){const v=Math.round(rr(2000,5000)*labF());S.sujo+=v;S.rastro+=2*rastroMul();if(d.x9){S.org.pol.ab=true;S.org.pol.pr+=6}}}}
-function fesOdds(){const prot=S.evProt>S.w?.5:1;const preso=(.03+(S.calor>50?.05:0)+(S.trafico?.03:0))*prot,pol=(.14+S.calor/400)*prot,bri=.16,ver=.15;return{preso,pol,bri,ver}}
-function promover(tam){const T={1:{n:'Festa no camarote',c:5000,b:6000,k:.03,cap:40000,es:5,sg:800},2:{n:'Baile na quebrada',c:15000,b:18000,k:.06,cap:90000,es:8,sg:2500},3:{n:'Show com MC conhecido',c:40000,b:50000,k:.1,cap:200000,es:12,sg:6000}}[tam];
- S.sujo-=T.c;S.estilo+=T.es;S.segu+=T.sg;if(tam===2)S.cities[UI.city].bairros.forEach(b=>b.apoio=clamp(b.apoio+8,0,100));feedPost(T.n+' hoje. Quem vem?');
- const lucro=Math.round(Math.min(T.cap,T.b+(S.segu||0)*T.k)*labF()*.85);const o=fesOdds();let r=rnd(),id='fes_ok';
- if(r<o.preso)id='fes_preso';else if((r-=o.preso)<o.pol)id='fes_pol';else if((r-=o.pol)<o.bri+(tam===2?.06:0))id='fes_briga';else if((r-=o.bri)<o.ver)id='fes_vere';
- S.pend.push({id,v:{lucro,n:T.n}});log(T.n+' promovido',T.n+' anunciado no perfil. Custo: '+fmtK(T.c)+'.','info')}
-MODOS.raul.acts.splice(MODOS.raul.acts.findIndex(a=>a.g==='Quebrada'),0,
- {id:'fe1',g:'Eventos',l:()=>'Promover festa no camarote',c:()=>'R$ 5 mil sujos',ef:()=>'lucro cresce com os seguidores · risco de briga, polícia e favores',r:'medio',cd:2,req:()=>S.evBan>S.w?'Fiscalização interditou seus eventos':(S.segu||0)<2000?'Precisa de 2 mil seguidores':falta('sujo',5000),run:()=>{setCd('fe1',2);promover(1)}},
- {id:'fe2',g:'Eventos',l:()=>'Promover baile na quebrada',c:()=>'R$ 15 mil sujos',ef:()=>'lucro maior · apoio +8 no bairro · mais chance de briga',r:'alto',cd:3,req:()=>S.evBan>S.w?'Fiscalização interditou seus eventos':(S.segu||0)<10000?'Precisa de 10 mil seguidores':falta('sujo',15000),run:()=>{setCd('fe2',3);promover(2)}},
- {id:'fe3',g:'Eventos',l:()=>'Promover show com MC conhecido',c:()=>'R$ 40 mil sujos',ef:()=>'o maior lucro · todo mundo de olho',r:'alto',cd:4,req:()=>S.evBan>S.w?'Fiscalização interditou seus eventos':(S.segu||0)<50000?'Precisa de 50 mil seguidores':falta('sujo',40000),run:()=>{setCd('fe3',4);promover(3)}});
-MODOS.raul.acts.splice(MODOS.raul.acts.findIndex(a=>a.g==='Saídas'),0,
- {id:'trafico',g:'Quebrada',show:()=>!S.trafico,l:()=>'Se juntar ao tráfico da quebrada',c:()=>'R$ 5 mil sujos',ef:()=>'ganha 4 soldados e uma boca · a rua rende 40% mais e tomar bairro fica mais fácil · calor sobe toda semana e o risco de flagrante é maior',r:'alto',req:()=>S.raulFim?raulOk():(S.resp<10?'Precisa de respeito 10':falta('sujo',5000)),
-  run:()=>{S.sujo-=5000;S.trafico=1;S.sold+=4;S.resp+=10;S.calor+=10;const c=S.cities[UI.city];const b=c.bairros.find(x=>x.own==='n')||c.bairros.find(x=>x.own==='r');if(b){b.own='p';b.ponto=Math.max(1,b.ponto||0);b.apoio=Math.max(b.apoio,35)}log('Entrou para o tráfico','O golpista agora também tem boca. Crescimento rápido, cadeia mais perto.','grave');bio('Entrou para o tráfico da quebrada.')}});
-const fesTxt=v=>fmtK(v.lucro);
-MOD_EV.push(
- {id:'fes_ok',w:0,c:()=>null,t:v=>v.n+' lotou',x:v=>'Fila na porta, bar vazio no fim da noite. Lucro: '+fesTxt(v)+'.',o:[
-  {l:'Fechar o caixa em dinheiro',d:'lucro em sujo',f:v=>{S.sujo+=v.lucro;S.resp+=2;return'Dinheiro vivo na mochila.'}},
-  {l:'Declarar e pagar imposto',d:'70% do lucro em limpo · rastro −2',f:v=>{S.limpo+=Math.round(v.lucro*.7);S.rastro=Math.max(0,S.rastro-2);return'Nota fiscal e tudo. Quase um empresário.'}}]},
- {id:'fes_briga',w:0,c:()=>null,t:()=>'Briga no meio do evento',x:v=>'Duas turmas se pegaram perto do palco no '+v.n.toLowerCase()+'. Teve gente ferida e vídeo rodando.',o:[
-  {l:'Pagar hospital e fazer acordo',d:'R$ 4 mil · fica com 60% do lucro · escândalo +4',f:v=>{S.sujo=Math.max(0,S.sujo-4000)+Math.round(v.lucro*.6);S.esc+=4;return'Acordo feito. O vídeo sumiu de alguns perfis.'}},
-  {l:'Deixar quieto',d:'60% do lucro · escândalo +12 · apoio −6 · seguidores −3%',f:v=>{S.sujo+=Math.round(v.lucro*.6);S.esc+=12;S.segu=Math.round(S.segu*.97);S.cities[UI.city].bairros.forEach(b=>b.apoio=clamp(b.apoio-6,0,100));return'O vídeo da briga teve mais views que o evento.'}}]},
- {id:'fes_pol',w:0,c:()=>null,t:()=>'A polícia chegou no meio da festa',x:v=>'Viatura na porta do '+v.n.toLowerCase()+'. Som desligado, todo mundo olhando para você.',o:[
-  {l:'Acertar com a viatura',d:'perde 30% do lucro · rastro +4 · calor +5',f:v=>{S.sujo+=Math.round(v.lucro*.7);S.rastro+=4*rastroMul();S.calor+=5;return'O som voltou em meia hora.'}},
-  {l:'Encerrar o evento',d:'30% do lucro · calor +8',f:v=>{S.sujo+=Math.round(v.lucro*.3);S.calor+=8;return'Todo mundo para casa. Prejuízo.'}},
-  {l:'Bater boca',d:'calor +15 · 30% de ir preso',f:v=>{S.calor+=15;if(ch(.3)){prisao(rr(8,20));return'Desacato. Você saiu algemado e a live de um convidado mostrou tudo.'}S.sujo+=Math.round(v.lucro*.4);return'Eles foram embora. Mas anotaram seu nome.'}}]},
- {id:'fes_vere',w:0,c:()=>null,t:()=>'Um vereador quer um favor para deixar baixo',x:v=>'Ele segura a fiscalização e a polícia nos seus próximos eventos se você ajudar. O '+v.n.toLowerCase()+' rendeu '+fesTxt(v)+'.',o:[
-  {l:'Pagar o arrego',d:'25% do lucro · proteção por 8 semanas · aliados +1',f:v=>{S.sujo+=Math.round(v.lucro*.75);S.evProt=S.w+8;S.aliados++;return'Seus próximos eventos ficaram mais tranquilos.'}},
-  {l:'Fazer campanha para ele nas redes',d:'lucro inteiro · escândalo +6 · proteção por 8 semanas · aliados +1',f:v=>{S.sujo+=v.lucro;S.esc+=6;S.evProt=S.w+8;S.aliados++;feedPost('Fechado com o vereador');return'Seus seguidores estranharam a foto com o político.'}},
-  {l:'Recusar',d:'lucro inteiro · a fiscalização vai interditar seus eventos',f:v=>{S.sujo+=v.lucro;S.evBan=S.w+rr(4,8);return'Ele sorriu e disse "então tá". Na semana seguinte, chegou a fiscalização.'}}]},
- {id:'fes_preso',w:0,c:()=>null,t:()=>'Flagrante no evento',x:v=>'Uma operação encontrou irregularidades graves no '+v.n.toLowerCase()+' e você era o responsável.',o:[
-  {l:'Pagar fiança e responder solto',d:'R$ 15 mil limpos · investigação +20',f:()=>{if(S.limpo<15000){prisao(rr(8,20));return'Sem dinheiro limpo para a fiança. Cadeia.'}S.limpo-=15000;S.org.mp.ab=true;S.org.mp.pr+=20;return'Você saiu, mas agora tem um processo.'}},
-  {l:'Assumir tudo',d:'cadeia por alguns meses · respeito +8',f:()=>{prisao(rr(12,26));S.resp+=8;return'Na quebrada, você virou o cara que não entregou ninguém.'}}]},
- {id:'publi',w:3,c:()=>S.ori==='raul'&&(S.segu||0)>3000&&!(S.publiW>S.w-3)?{}:null,t:()=>'Uma marca quer uma publi',x:()=>{const v=valPubli();return'A proposta é de '+fmtK(v)+' limpos por um post. Quanto mais seguidores, mais eles pagam.'},o:[
-  {l:'Aceitar',d:'valor da proposta em limpo · estilo +2 · escândalo +2',f:()=>{const v=valPubli();S.publiW=S.w;S.limpo+=v;S.estilo+=2;S.esc+=2;feedPost('Publi: '+pick(['tênis novo','perfume','loja de roupa','barbearia parceira','bebida da moda']));return'Publi paga: '+fmtK(v)+' com nota.'}},
-  {l:'Negociar mais',d:'com lábia 30: +50% · sem lábia, 50% de a marca desistir',f:()=>{const v=valPubli();S.publiW=S.w;if((S.labia||0)>=30||ch(.5)){const x=Math.round(v*((S.labia||0)>=30?1.5:1.2));S.limpo+=x;S.estilo+=2;S.esc+=2;feedPost('Publi fechada');return'Fechou por '+fmtK(x)+'.'}return'A marca escolheu outro perfil.'}},
-  {l:'Recusar',d:'nada muda',f:()=>{S.publiW=S.w;return'Marca no peito é rastro no papel.'}}]});
-EV.push(...MOD_EV.slice(-6));
-function valPubli(){return Math.round(Math.min(60000,500+(S.segu||0)*.08)/100)*100}
-Object.assign(EV_DE,{fes_ok:'rafa',fes_briga:'tiao',fes_pol:'tiao',fes_vere:'info',fes_preso:'adv',publi:'rafa'});
-
-
 /* ---------- Cria do bairro: carreira de olheiro a cabeça do grupo ---------- */
 const CARGOS_C=['olheiro','vapor','soldado','gboca','ggeral','frente','dono','cabeca'];
 const CC={
@@ -1157,102 +897,13 @@ function carreiraHTML(){if(!S.car||S.raulFim)return'';if(ehR())return carreiraHR
  return `<div class="carc"><div class="row"><span class="chip">${S.car.grupo}</span>${S.car.chefe?`<span class="note">Chefe: <b>${esc(S.car.chefe)}</b> · ${CHEFE_T[S.car.traco]}</span>`:''}</div><h4>${c.nome}</h4><p class="note">${c.faz}</p>
 ${ehDono()?'':bar('Desempenho',S.car.des,'k2')+bar('Suspeita do chefe',S.car.susp,'k')}<p class="note">Fama: <b>${famaNome()}</b> (${Math.round(S.fama||0)})${ehDono()?'':' · Na fila com você: <b>'+esc(S.car.rival)+'</b>'}</p>${ci()<7?'<p class="note"><b>Para subir:</b></p>'+reqTxt():''}</div>`}
 
-/* ---------- Raul: carreira no esquema, de perfil fake a rei do golpe ---------- */
-const CARGOS_R=['fake','operador','captador','vitrine','super','gerente','dono','rei'];
-const CR={
- fake:{nome:'Perfil fake',faz:'Cuida dos perfis falsos e puxa conversa. Ganha por conversa que rende.',sal:300,sem:3,seg:0,lab:10,des:25,abre:'as conversas e as tarefas do patrão'},
- operador:{nome:'Operador da central',faz:'Fecha os golpes que os perfis começaram. Dá para passar um por fora, com risco.',sal:500,sem:4,seg:0,lab:12,des:35,abre:'a rodada com o parceiro'},
- captador:{nome:'Captador de contas',faz:'Arruma as contas de laranja por onde o dinheiro passa.',sal:750,sem:5,seg:1000,lab:15,des:45,abre:'o golpe grande'},
- vitrine:{nome:'Vitrine do esquema',faz:'Ostenta com o dinheiro do patrão. Sua fama atrai gente e dá cara de empresa ao esquema.',sal:1100,sem:6,seg:3000,lab:18,des:50,abre:'a ostentação paga e os eventos'},
- super:{nome:'Supervisor da central',faz:'Bate a meta da central e cuida dos operadores.',sal:1700,sem:8,seg:10000,lab:22,des:55,abre:'5% do lucro da central'},
- gerente:{nome:'Gerente do escritório',faz:'Toca o escritório, paga o informante e abre centrais novas.',sal:2600,sem:12,seg:25000,lab:26,des:55,abre:'o informante e as centrais novas'},
- dono:{nome:'Dono da central',faz:'A central é sua. Repassa 15% do que ela rende para o financiador do esquema.',sal:0,sem:99,seg:50000,lab:30,des:0,abre:'as centrais, a rodada com a equipe e as regras da casa'},
- rei:{nome:'Rei do golpe',faz:'O nome mais falado do golpe. Toda central do esquema te paga uma parte.',sal:0,sem:99,seg:250000,lab:35,des:0,abre:'a parte de todas as centrais'}};
-const ESQ_N=comb(['Escritório','Central','Agência','Holding','Firma'],['Diamante','Prime','Leão de Ouro','Imperial','Black','Capital','Ouro Fino','Vip','Safira','Coroa']);
-const PATRAO_N=comb(['Doutor','Professor','Seu','Mister'],['Valadares','Brito','Cordeiro','Lacerda','Moura','Tavares','Fontes','Rangel','Bastos','Leme']);
-const PATRAO_T={paranoico:'Paranoico: desconfia de quem cresce rápido nas redes',ganancioso:'Ganancioso: paga menos e gosta de presente',justo:'Justo: promove quem bate a meta',discreto:'Discreto: odeia ver funcionário ostentando',vaidoso:'Vaidoso: gosta de aparecer nos seus stories',festeiro:'Festeiro: confia em quem leva ele para o camarote'};
-const STATUS_R=[[0,'Ninguém segue'],[2000,'Conhecido na quebrada'],[10000,'Influencer local'],[50000,'Famoso na cidade'],[200000,'Viral'],[1000000,'Celebridade']];
-const statusNome=()=>STATUS_R.filter(f=>(S.segu||0)>=f[0]).pop()[1];
-const ehR=()=>S.car&&S.car.k==='r';
-function iniciaRaul(){S.car={k:'r',cargo:'fake',sem:0,des:10,susp:0,grupo:pick(ESQ_N),chefe:pick(PATRAO_N),traco:pick(Object.keys(PATRAO_T)),rival:pick(NOMES.jov),padrinho:'a1',trib:0,centrais:1}}
-function elegivelR(){const c=CAR();if(!c||ci()>=6)return false;const nx=CR[CARGOS_R[ci()+1]];return S.car.sem>=c.sem&&(S.segu||0)>=nx.seg&&S.car.des>=c.des}
-function reqTxtR(){const c=CAR(),i=ci();if(i>=7)return'Você chegou ao topo.';if(i===6)return'Para virar rei do golpe: 4 centrais, 200 mil seguidores, respeito 60 e o voto no encontro dos donos.';const nx=CR[CARGOS_R[i+1]];const ok=(b,t)=>`<li class="${b?'ok':''}">${b?'✓':'○'} ${t}</li>`;
- return `<ul class="req">${ok(S.car.sem>=c.sem,S.car.sem+' de '+c.sem+' semanas no cargo')}${ok((S.segu||0)>=nx.seg,fmtN(S.segu)+' de '+fmtN(nx.seg)+' seguidores')}${ok(S.car.des>=c.des,'desempenho '+Math.round(S.car.des)+' de '+c.des)}<li>○ e abrir uma vaga de ${nx.nome.toLowerCase()}</li></ul>`}
-const fmtN=n=>Math.round(n||0).toLocaleString('pt-BR');
-function chanceVagaR(extra){const nx=CR[CARGOS_R[ci()+1]];return clamp(.35+(S.car.des-50)/200+((S.labia||0)-nx.lab)/120+(S.car.traco==='justo'?.1:0)-S.car.susp/250+(padrinhoOk()?.08:0)+(extra||0),.1,.92)}
-function chanceTribR(extra){return clamp(.42+(S.labia||0)/150-S.car.susp/200+(padrinhoOk()?.1:0)+(extra||0),.1,.9)}
-function chanceCabR(){return clamp(.3+(S.labia||0)/200+S.car.centrais*.05+Math.min(.15,(S.segu||0)/2e6),.1,.9)}
-function subirR(){S.car.cargo=CARGOS_R[ci()+1];S.car.sem=0;S.car.des=Math.max(20,S.car.des-30);S.car.rival=pick(NOMES.jov);const c=CAR();S.resp+=4;
- log('Subiu para '+c.nome.toLowerCase(),'Agora você '+c.faz.charAt(0).toLowerCase()+c.faz.slice(1)+' Abriu: '+c.abre+'.','pol');bio('Virou '+c.nome.toLowerCase()+' no '+S.car.grupo+'.');zap('tiao','Agora é '+c.nome.toLowerCase()+'. Abriu '+c.abre+'. Lembra de quem tava contigo no começo.','acoes');
- if(S.car.cargo==='dono'){S.car.chefe=null;S.resp+=5;conquista('dono-central','Dono da central');log('A CENTRAL É SUA','O antigo dono caiu e o financiador do esquema te escolheu. '+S.car.centrais+' central(is) agora rendem para você, menos 15%.','grave')}}
-function trocaEsq(novo){const us=[S.car.grupo];Object.assign(S.car,{grupo:pick(ESQ_N.filter(x=>!us.includes(x))),cargo:novo,sem:0,des:15,susp:30,chefe:pick(PATRAO_N),traco:pick(Object.keys(PATRAO_T)),rival:pick(NOMES.jov),trib:0,centrais:1})}
-const nR=()=>ehR()&&!ehDono();
-const TURNO_R=[
- {id:'conversa',g:'Seu turno',cg:['fake'],l:()=>'Puxar conversa nos perfis',c:()=>'1 ação',ef:()=>'desempenho +10 · R$ 200 sujos · lábia sobe um pouco',r:'baixo',run:()=>{desemp(10);S.sujo+=200;labOp(.2);if(ch(.2)){desemp(6);log('Uma conversa rendeu','O operador fechou em minutos. O patrão viu o seu nome no quadro.','rua')}else log('Noite de conversa','Vinte perfis, mil mensagens, ninguém sabe quem você é.','rua')}},
- {id:'fechar',g:'Seu turno',cg:['operador'],l:()=>'Fechar os golpes da fila',c:()=>'1 ação',ef:()=>'desempenho +10 · comissão de R$ 500 a 1.500 · rastro +2',r:'baixo',run:()=>{const v=rr(500,1500)*labF();S.sujo+=v;desemp(10);S.rastro+=2*rastroMul();log('Fila fechada: '+fmtK(v)+' de comissão','Meta do turno batida.','rua');if(ch(.15))vitima()}},
- {id:'porfora',g:'Seu turno',cg:['operador','captador','super'],l:()=>'Passar um golpe por fora',c:()=>'1 ação',ef:()=>'R$ 1,5 a 3,5 mil sujos · desconfiança +14 · 15% de o patrão descobrir',r:'alto',run:()=>{const v=rr(1500,3500)*labF();S.sujo+=v;S.rastro+=2*rastroMul();suspeita(14);if(ch(.15)){suspeita(25);log('O patrão viu','Um cliente da central apareceu no seu golpe por fora. Golpista de golpista.','grave')}else log('Golpe por fora: '+fmtK(v),'O dinheiro foi para a sua conta, não para a dele.','rua')}},
- {id:'laranjas',g:'Seu turno',cg:['captador'],l:()=>'Arrumar contas de laranja',c:()=>'1 ação',ef:()=>'desempenho +10 · R$ 800 sujos · rastro +1 · consciência +1',r:'baixo',run:()=>{S.sujo+=800;desemp(10);S.rastro+=1*rastroMul();S.consc=(S.consc||0)+1;log('Contas novas','Gente da quebrada emprestou o nome por uns trocados.','rua')}},
- {id:'ostentar',g:'Seu turno',cg:['vitrine'],l:()=>'Ostentar com o dinheiro do patrão',c:()=>'1 ação',ef:()=>'desempenho +12 · estilo +5 · seguidores +1.500 · escândalo +2',r:'medio',run:()=>{desemp(12);S.estilo=(S.estilo||0)+5;S.segu+=1500;S.esc+=2;S.rastro+=1*rastroMul();feedPost(pick(['Trabalho duro dá nisso','Escritório novo','Sócio é sócio']));log('Ostentação paga','Carro, camarote e legenda. Quem pagou foi o patrão.','info')}},
- {id:'metaR',g:'Seu turno',cg:['super'],l:()=>'Bater a meta da central',c:()=>'1 ação',ef:()=>'desempenho +12 · 5% do lucro: R$ 2 a 4 mil · rastro +3',r:'baixo',run:()=>{const v=rr(2000,4000)*labF();S.sujo+=v;desemp(12);S.rastro+=3*rastroMul();log('Meta da central: '+fmtK(v),'Os operadores bateram a meta e você ficou com a sua parte.','rua');if(ch(.2))vitima()}},
- {id:'escrit',g:'Seu turno',cg:['gerente'],l:()=>'Tocar o escritório',c:()=>'1 ação',ef:()=>'desempenho +12 · rastro −6 · 10% do lucro: R$ 3 a 6 mil',r:'baixo',run:()=>{const v=rr(3000,6000)*labF();S.sujo+=v;desemp(12);S.rastro=Math.max(0,S.rastro-6);log('Escritório em ordem: '+fmtK(v),'Aparelho novo, conta nova, ninguém fala o que não deve.','rua')}},
- {id:'informante',g:'Seu turno',cg:['gerente','dono','rei'],cd:1,l:()=>'Pagar o informante',c:()=>'R$ 3 mil sujos',ef:()=>'rastro −12 · investigação −8 · desempenho +8',r:'medio',req:()=>falta('sujo',3000),run:()=>{setCd('informante',1);S.sujo-=3000;S.rastro=Math.max(0,S.rastro-12);S.org.pol.pr=Math.max(0,(S.org.pol.pr||0)-8);desemp(8);log('Informante pago','Você soube da operação antes dela acontecer.','rua')}},
- {id:'abrir',g:'Seu turno',cg:['gerente','dono','rei'],cd:3,l:()=>'Abrir uma central nova',c:()=>'1 ação',ef:()=>'chance '+pct(clamp(.5+(S.labia||0)/200,0,.9))+' · centrais +1 · desempenho +20 · rastro +8 · 20% de operação se der errado',r:'alto',req:()=>S.car&&S.car.centrais>=8?'O esquema já tem 8 centrais, o máximo que dá para esconder':'',run:()=>{setCd('abrir',3);S.rastro+=8*rastroMul();if(ch(clamp(.5+(S.labia||0)/200,0,.9))){S.car.centrais++;desemp(20);S.resp+=4;log('Central nova no '+S.car.grupo,'Sala alugada, cadeiras, celulares. Agora são '+S.car.centrais+' centrais.','rua')}else if(ch(.2)){prisao(rr(10,26));log('Operação na central nova','A polícia chegou no primeiro dia.','grave')}else{desemp(-5);log('A central nova não vingou','O dono da sala desconfiou e pediu as chaves de volta.','rua')}}},
- {id:'regras',g:'Seu turno',cg:['dono','rei'],cd:2,l:()=>'Regra da casa: nada de golpe na quebrada',c:()=>'1 ação',ef:()=>'apoio +10 nos bairros · consciência −3 · respeito +2',r:'baixo',run:()=>{setCd('regras',2);S.cities[UI.city].bairros.forEach(b=>b.apoio=clamp(b.apoio+10,0,100));S.consc=Math.max(0,(S.consc||0)-3);S.resp+=2;log('Regra da casa','Quem aplicar golpe em gente da quebrada está fora. O bairro soube.','pol')}},
- {id:'camarote',g:'Com o patrão',sem:1,cg:['fake','operador','captador','vitrine','super','gerente'],l:()=>'Levar o patrão para o camarote',c:()=>'R$ 2 mil sujos',ef:()=>'desconfiança −'+(['festeiro','vaidoso','ganancioso'].includes(S.car&&S.car.traco)?30:15),r:'baixo',req:()=>falta('sujo',2000),run:()=>{S.sujo-=2000;S.car.susp=Math.max(0,S.car.susp-(['festeiro','vaidoso','ganancioso'].includes(S.car.traco)?30:15));log('Patrão no camarote','Ele pediu mais uma garrafa e falou bem de você para todo mundo.','info')}},
- {id:'sumirst',g:'Com o patrão',cg:['fake','operador','captador','vitrine','super','gerente'],l:()=>'Sumir dos stories',c:()=>'1 ação',ef:()=>'desconfiança −'+(S.car&&S.car.traco==='discreto'?16:10)+' · seguidores −2% · estilo −3',r:'baixo',run:()=>{S.car.susp=Math.max(0,S.car.susp-(S.car.traco==='discreto'?16:10));S.segu=Math.round(S.segu*.98);S.estilo=Math.max(S.carrao?10:0,(S.estilo||0)-3);log('Uma semana sem postar','O patrão gostou do silêncio. Os seguidores, nem tanto.','info')}},
- {id:'relogio',g:'Patrimônio',sem:1,show:()=>!S.relogio,l:()=>'Relógio de luxo',c:()=>'R$ 12 mil sujos',ef:()=>'estilo +8 · lábia +1 · desconfiança do patrão +5',r:'medio',req:()=>falta('sujo',12000),run:()=>{S.sujo-=12000;S.relogio=1;S.estilo=(S.estilo||0)+8;ganhaLab(1);suspeita(5);feedPost('Hora de vencer');log('Relógio no pulso','Quem tem um desses no pulso parece que sabe o que faz.','info')}},
- {id:'casamaeR',g:'Patrimônio',sem:1,show:()=>!S.casaMae,l:()=>'Comprar a casa da mãe',c:()=>'R$ 60 mil sujos',ef:()=>'paz +25 · respeito +8 · ela vai querer saber de onde veio',r:'baixo',req:()=>falta('sujo',60000),run:()=>{S.sujo-=60000;S.casaMae=1;S.paz=clamp(S.paz+25,0,100);S.resp+=8;S.consc=(S.consc||0)+3;conquista('casa-mae','Casa da mãe');log('A casa da mãe','Ela chorou na porta e perguntou baixinho de onde veio o dinheiro.','pol');bio('Comprou a casa da mãe.')}}];
-TURNO_R.forEach(a=>{const r0=a.req||(()=>'');a.req=()=>S.raulFim?raulOk():(!S.car||!a.cg||a.cg.includes(S.car.cargo)?r0():'Não é do seu cargo');const sh=a.show;a.show=()=>S.ori==='raul'&&ehR()&&!S.raulFim&&(!a.cg||a.cg.includes(S.car.cargo))&&(!sh||sh())});
-{const MIN={op2:1,op3:2,op4:6,fe1:3,fe2:3,fe3:3},SUS={op1:2,op2:4,op3:6};
- MODOS.raul.acts.forEach(a=>{if(a.g==='Operações')a.g='Corres por fora';const r0=a.req||(()=>''),run0=a.run;
-  if(MIN[a.id])a.req=()=>{if(ehR()&&ci()<MIN[a.id])return'A partir de '+CR[CARGOS_R[MIN[a.id]]].nome.toLowerCase();return r0()};
-  a.run=()=>{run0();if(!nR())return;if(SUS[a.id])suspeita(SUS[a.id]+(S.car.traco==='ganancioso'?3:0));
-   if(a.g==='Ostentação'){if(S.car.traco==='discreto')suspeita(6);else if(S.car.traco==='paranoico')suspeita(3);if(a.id==='festa'&&S.car.traco==='festeiro'){S.car.susp=Math.max(0,S.car.susp-8)}}}});
- MODOS.raul.acts.unshift(...TURNO_R);
- MODOS.raul.intro='Você começa como perfil fake no esquema de um patrão e sobe até dono da central. Faça o seu turno, cumpra as tarefas do patrão e ostente para crescer. Desconfiança alta vira acerto de contas. Do outro lado de cada golpe tem uma pessoa.'}
-const MISS_R=[{t:'Bater a meta da semana',x:'A central está abaixo da meta e o patrão quer ver quem segura o ritmo.',ok:.75,pay:600},{t:'Conseguir contas novas',x:'As contas antigas foram bloqueadas. O patrão precisa de contas novas até sexta.',ok:.65,pay:700,rastro:4},{t:'Postar com o carro do patrão',x:'O patrão quer o carro dele no seu perfil. Fica bonito para os dois.',ok:.85,pay:300,segu:2000,esc:3},{t:'Buscar o dinheiro vivo',x:'Alguém precisa sacar e levar o dinheiro ao escritório. Hoje é você.',ok:.65,pay:900,risco:.15},{t:'Treinar os novatos',x:'Chegaram três novatos na central. O patrão quer que você ensine o básico.',ok:.8,pay:400},{t:'Guardar os aparelhos em casa',x:'Vai ter operação. O patrão precisa esconder os celulares da central por uns dias.',ok:.7,pay:800,risco:.1,paz:-5}];
-MOD_EV.push(
- {id:'vagaR',w:0,c:()=>null,t:()=>'Abriu vaga de '+CR[CARGOS_R[ci()+1]].nome.toLowerCase(),x:v=>v.mot+' Na disputa com você está '+S.car.rival+'. O patrão vai decidir.',o:[
-  {l:'Pedir a vaga ao patrão',d:'sua chance agora: {p}',f:()=>{if(ch(chanceVagaR())){subirR();return'O patrão te deu um abraço na frente de todo mundo. A vaga é sua.'}desemp(-5);const r=S.car.rival;S.car.rival=pick(NOMES.jov);return r+' ficou com a vaga. A próxima tem que ser sua.'}},
-  {l:'Chegar de carro alugado e com presente',d:'R$ {a} sujos · chance maior',f:()=>{const a=1500*(ci()+1);if(S.sujo<a)return'Faltou dinheiro para o presente. A vaga foi para '+S.car.rival+'.';S.sujo-=a;if(ch(chanceVagaR(['ganancioso','vaidoso','festeiro'].includes(S.car.traco)?.25:.15))){subirR();return'O presente abriu a porta. A vaga é sua.'}const r=S.car.rival;S.car.rival=pick(NOMES.jov);return'Ele aceitou o presente e deu a vaga para '+r+'.'}},
-  {l:'Deixar a vaga para o outro',d:'desconfiança −10 · o patrão gosta de quem não atropela',f:()=>{S.car.susp=Math.max(0,S.car.susp-10);S.car.sem=Math.max(0,S.car.sem-2);const r=S.car.rival;S.car.rival=pick(NOMES.jov);return r+' subiu. O patrão reparou na sua paciência.'}}]},
- {id:'acerto',w:0,c:()=>null,t:()=>'Acerto de contas no '+(S.car?S.car.grupo:'esquema'),x:()=>'O patrão chamou você no escritório. Ele acha que você '+pick(['está passando golpe por fora','aparece demais nas redes','sumiu com dinheiro da central','anda conversando com outro esquema'])+'.',o:[
-  {l:'Usar a lábia',d:'chance de sair limpo: {t}',f:()=>{S.car.trib=0;if(ch(chanceTribR(0))){S.car.susp=20;desemp(-10);return'Você falou, falou e ele acreditou. Saiu com um aviso.'}S.pend.push({id:'queimado',v:{}});return'Dessa vez a lábia não colou.'}},
-  {l:'Pedir para o parceiro falar por você',d:'chance maior · o parceiro perde lealdade',f:()=>{S.car.trib=0;const a=aide(S.car.padrinho);if(!padrinhoOk())return(S.pend.push({id:'queimado',v:{}}),'Seu parceiro não apareceu. O patrão decidiu contra você.');a.leal=clamp(a.leal-10,0,100);if(ch(chanceTribR(.15))){S.car.susp=15;return a.nome+' garantiu por você. Saiu limpo.'}S.pend.push({id:'queimado',v:{}});return'Nem o parceiro segurou.'}},
-  {l:'Sumir antes da conversa',d:'fica queimado no esquema',f:()=>{S.car.trib=0;S.pend.push({id:'queimado',v:{}});return'Você bloqueou o número do patrão e sumiu.'}}]},
- {id:'queimado',w:0,c:()=>null,t:()=>'Você está queimado no '+(S.car?S.car.grupo:'esquema'),x:()=>'O patrão espalhou que você é golpista de golpista. Ninguém da central fala mais com você.',o:[
-  {l:'Entrar em outro esquema',d:'recomeça dois cargos abaixo, com a desconfiança alta',f:()=>{trocaEsq(CARGOS_R[Math.max(0,ci()-2)]);S.rastro+=4;return'O '+S.car.grupo+' te aceitou, de olho em você.'}},
-  {l:'Montar a própria central',d:'a partir de supervisor · vira dono e o antigo patrão vira inimigo',f:()=>{if(ci()<4){trocaEsq('fake');return'Sem gente para levar junto. Você recomeçou como perfil fake em outro esquema.'}S.car.cargo='dono';S.car.sem=0;S.car.chefe=null;S.car.centrais=1;S.car.racha=1;S.org.pol.ab=true;S.org.pol.pr=(S.org.pol.pr||0)+10;S.rastro+=10;conquista('racha-r','Montou a própria central');bio('Saiu do '+S.car.grupo+' e montou a própria central.');S.car.grupo='Seu esquema';return'Você levou os operadores fiéis. O antigo patrão começou a soltar seu nome por aí.'}},
-  {l:'Apagar tudo e sumir',d:'6 semanas parado · seguidores −30% · recomeça como perfil fake',f:()=>{S.pausa=6;S.segu=Math.round(S.segu*.7);trocaEsq('fake');S.car.susp=0;return'Perfil apagado, chip novo, casa de parente.'}}]},
- {id:'missaoR',w:0,c:()=>null,t:v=>'Tarefa: '+MISS_R[v.k].t.toLowerCase(),x:v=>MISS_R[v.k].x,o:[
-  {l:'Topar',d:'desempenho +15 · pagamento em sujo · se der errado, desconfiança',f:v=>{const m=MISS_R[v.k];if(m.rastro)S.rastro+=m.rastro*rastroMul();if(ch(clamp(m.ok+(S.labia||0)/400,0,.95))){desemp(15);S.sujo+=m.pay*(1+ci());S.resp+=2;if(m.paz)S.paz=clamp(S.paz+m.paz,0,100);if(m.segu)S.segu+=m.segu;if(m.esc)S.esc+=m.esc;return'Tarefa cumprida. O patrão anotou.'}suspeita(12);desemp(-5);if(m.risco&&ch(m.risco)){prisao(rr(6,16));return'Deu errado e você rodou.'}return'Deu errado. O patrão cobrou.'}},
-  {l:'Recusar',d:'desempenho −5 · desconfiança +5',f:()=>{desemp(-5);suspeita(5);return'O patrão não gostou.'}}]},
- {id:'encontro',w:0,c:()=>null,t:()=>'Encontro dos donos de central',x:()=>'Os donos das centrais vão se reunir num resort para escolher quem manda na rede inteira.',o:[
-  {l:'Disputar o comando',d:'chance {c}',f:()=>{if(ch(chanceCabR())){S.car.cargo='rei';conquista('rei-golpe','Rei do golpe');log('VOCÊ É O REI DO GOLPE','É a vitória do Raul. O jogo continua: quanto mais alto, maior a queda.','grave');bio('Virou o rei do golpe.');return'Os donos brindaram ao seu nome.'}S.resp-=5;return'O voto foi para outro dono. Fica para a próxima.'}},
-  {l:'Apoiar outro dono',d:'R$ 20 mil sujos de agradecimento · aliados +1',f:()=>{S.sujo+=20000;S.aliados++;return'Você ganhou um aliado forte no topo.'}}]});
-EV.push(...MOD_EV.slice(-5));
-Object.assign(EV_DE,{vagaR:'chefe',acerto:'chefe',missaoR:'chefe',queimado:'tiao',encontro:'info'});
-function carreiraR(){const c=CAR();let pay=c.sal*(S.car.traco==='ganancioso'?.8:1);S.car.sem++;S.car.des=Math.max(0,S.car.des-3);S.car.susp=Math.max(0,S.car.susp-(S.car.traco==='justo'?4:2));
- if(ehDono()){const v=rr(3000,7000)*labF()*S.car.centrais*.85;pay+=v;S.rastro+=.8*S.car.centrais*rastroMul();if(S.car.cargo==='rei')pay+=rr(8000,16000)*labF();if(ch(.12))vitima()}
- if(!ehDono()){
-  if(S.car.susp>=65&&!S.car.trib){S.car.trib=1;S.agend.push({id:'acerto',w:S.w+1,v:{}});zap('tiao','O patrão quer te ver semana que vem. Acerto de contas. Baixa a desconfiança (camarote, sumir dos stories) ou se prepara.','acoes')}
-  else if(elegivelR()&&!S.pend.some(p=>p.id==='vagaR')&&ch(.22)){const nx=CR[CARGOS_R[ci()+1]];S.pend.push({id:'vagaR',v:{mot:nx.nome==='Dono da central'?'O dono da central foi preso numa operação e o financiador quer alguém de confiança.':pick(['O '+nx.nome.toLowerCase()+' de cima foi preso.','O '+nx.nome.toLowerCase()+' de cima abriu a própria central.','O '+nx.nome.toLowerCase()+' de cima sumiu com o dinheiro.'])}})}
-  if(ch(.4)&&!S.pend.some(p=>p.id==='missaoR'))S.pend.push({id:'missaoR',v:{k:Math.floor(rnd()*MISS_R.length)}})}
- else if(S.car.cargo==='dono'&&S.car.sem>=8&&S.car.centrais>=4&&(S.segu||0)>=200000&&S.resp>=60&&ch(.15)&&!S.pend.some(p=>p.id==='encontro'))S.pend.push({id:'encontro',v:{}});
- return Math.round(pay)}
-function carreiraHR(){const c=CAR();const bar=(n,v,cls)=>`<div class="relbar"><span>${n}</span><b>${Math.round(v)}</b></div><div class="bar ${cls}"><i style="width:${v}%"></i></div>`;
- return `<div class="carc"><div class="row"><span class="chip">${esc(S.car.grupo)}</span>${S.car.chefe?`<span class="note">Patrão: <b>${esc(S.car.chefe)}</b> · ${PATRAO_T[S.car.traco]}</span>`:''}</div><h4>${c.nome}</h4><p class="note">${c.faz}</p>
-${ehDono()?'':bar('Desempenho',S.car.des,'k2')+bar('Desconfiança do patrão',S.car.susp,'k')}<p class="note">Status: <b>${statusNome()}</b> (${fmtN(S.segu)} seguidores)${ci()>=5?' · Centrais: <b>'+S.car.centrais+'</b>':''}${ehDono()?'':' · Na disputa com você: <b>'+esc(S.car.rival)+'</b>'}</p>${ci()<7?'<p class="note"><b>Para subir:</b></p>'+reqTxtR():''}</div>`}
-const ONB_RC={t:'De perfil fake a rei do golpe',x:'Você começa como perfil fake no esquema de um patrão. Faça o seu turno, cumpra as tarefas dele, ganhe seguidores e suba quando abrir vaga, disputando com outro golpista. Desconfiança alta vira acerto de contas. Como dono, as centrais rendem para você. No Celular, o app Vitrine mostra seus posts e os relacionamentos. Do outro lado de cada golpe tem uma pessoa.'};
-
-
 /* ---------- políticos no bolso: protegem contra investigação e prisão ---------- */
 const BOLSO=[{tit:'Vereador',custo:15000,mes:2000},{tit:'Deputado estadual',custo:40000,mes:4000},{tit:'Secretário de segurança',custo:80000,mes:6000}];
 const nBolso=()=>(S.bolso||[]).length;
 const ACT_BOLSO={id:'bolso',g:'Proteção',l:()=>nBolso()>=3?'Políticos no bolso (3 de 3)':'Comprar um '+BOLSO[nBolso()].tit.toLowerCase()+(nBolso()?' ('+nBolso()+' de 3 no bolso)':''),c:()=>nBolso()>=3?'—':'R$ '+fmtN(BOLSO[nBolso()].custo)+' sujos',ef:()=>'investigação abre '+(20*(nBolso()+(nBolso()<3?1:0)))+'% menos e anda mais devagar · prisão 30% menos provável · mesada de R$ '+fmtN(nBolso()<3?BOLSO[nBolso()].mes:BOLSO[2].mes)+' sujos por semana',r:'medio',
  req:()=>{if(S.ori==='raul'&&S.raulFim&&typeof raulOk==='function'&&raulOk())return raulOk();if(nBolso()>=3)return'Você já tem três políticos no bolso';return falta('sujo',BOLSO[nBolso()].custo)},
  run:()=>{const b=BOLSO[nBolso()];S.sujo-=b.custo;S.bolso=S.bolso||[];const p={tit:b.tit,nome:b.tit+' '+pick(NOMES.adv).replace(/^Dra?\.\s*/,''),mes:b.mes};S.bolso.push(p);S.rastro+=2*rastroMul();log(p.nome+' está no seu bolso','Envelope entregue. Quando a investigação chegar perto, ele liga para quem precisa. A mesada é de R$ '+fmtN(b.mes)+' sujos por semana.','pol');if(nBolso()===3)conquista('bolso','Três políticos no bolso')}};
-Object.values(MODOS).forEach(m=>{if(m.acts&&!m.acts.some(a=>a.id==='bolso'))m.acts.push(ACT_BOLSO)});
+
 function bolsoSemana(){if(!nBolso()||S.preso)return;
  for(const p of S.bolso.slice()){
   if(S.sujo>=p.mes)S.sujo-=p.mes;else{S.bolso=S.bolso.filter(x=>x!==p);if(ch(.25)){S.org.mp.ab=true;S.org.mp.pr+=15;log(p.nome+' saiu falando','A mesada atrasou e ele procurou o Ministério Público.','grave')}else log(p.nome+' largou você','A mesada atrasou. Ele parou de atender.','pol');continue}
@@ -1267,7 +918,8 @@ const ACT_LIMPA=[
  {id:'chips',g:'Limpar o rastro',cd:2,l:()=>'Trocar celulares e chips',c:()=>'R$ 3 mil sujos',ef:()=>'rastro −6',r:'baixo',req:()=>falta('sujo',3000),run:()=>{setCd('chips',2);S.sujo-=3000;S.rastro=Math.max(0,S.rastro-6);log('Aparelhos novos','Números antigos no lixo. As conversas velhas foram junto.','rua')}},
  {id:'doacao',g:'Limpar o rastro',cd:3,l:()=>'Bancar a festa do bairro',c:()=>'R$ 5 mil sujos',ef:()=>'rastro −4 · apoio +6 nos bairros da cidade',r:'baixo',req:()=>falta('sujo',5000),run:()=>{setCd('doacao',3);S.sujo-=5000;S.rastro=Math.max(0,S.rastro-4);S.cities[UI.city].bairros.forEach(b=>b.apoio=clamp(b.apoio+6,0,100));log('Festa do bairro','Dinheiro vivo virou som, comida e brinquedo. Ninguém pergunta de onde veio.','pol')}},
  {id:'quieto',g:'Limpar o rastro',cd:4,l:()=>'Ficar quieto uma semana',c:()=>'1 ação',ef:()=>'rastro −8 · calor −10 · escândalo −4',r:'baixo',req:()=>'',run:()=>{setCd('quieto',4);S.rastro=Math.max(0,S.rastro-8);S.calor=Math.max(5,S.calor-10);S.esc=Math.max(0,S.esc-4);log('Semana quieta','Sem movimento, sem conversa, sem foto. As provas envelhecem.','info')}}];
-Object.values(MODOS).forEach(m=>{if(m.acts)ACT_LIMPA.forEach(a=>{if(!m.acts.some(x=>x.id===a.id))m.acts.push(a)})});
+function acoesComuns(){Object.values(MODOS).forEach(m=>{if(!m.acts)return;if(!m.acts.some(a=>a.id==='bolso'))m.acts.push(ACT_BOLSO);ACT_LIMPA.forEach(a=>{if(!m.acts.some(x=>x.id===a.id))m.acts.push(a)})})}
+acoesComuns();
 
 /* ---------- interface ---------- */
 const larg=()=>{try{return matchMedia('(min-width:900px)').matches}catch(e){return false}};
@@ -1390,7 +1042,7 @@ document.addEventListener('click',ev=>{if(ev.target.classList&&ev.target.classLi
  if(el.dataset.cid){UI.pick.cid=+el.dataset.cid;keepName();return render()}
  if(el.dataset.ori){UI.pick.ori=el.dataset.ori;keepName();return render()}
  if(el.dataset.modo){UI.pick.modo=el.dataset.modo;keepName();return render()}
- if(el.id==='comecar'){keepName();novo({...UI.pick,ori:UI.pick.modo==='raul'?'raul':UI.pick.ori});UI.tab='cidade';let vis=false;try{vis=!!localStorage.getItem('pp-onb')}catch(e){}if(!vis)UI.onb=0;return render()}
+ if(el.id==='comecar'){if(UI.pick.modo==='raul'&&!temRaul())return toast('O Modo Raul abre para assinantes, pelo site.');keepName();novo({...UI.pick,ori:UI.pick.modo==='raul'?'raul':UI.pick.ori});UI.tab='cidade';let vis=false;try{vis=!!localStorage.getItem('pp-onb')}catch(e){}if(!vis)UI.onb=0;return render()}
  if(el.id==='onb-prox'){if(UI.onb<ONB.length-1)UI.onb++;else{UI.onb=null;try{localStorage.setItem('pp-onb','1')}catch(e){}}return renderOverlay()}
  if(el.id==='onb-pular'){UI.onb=null;try{localStorage.setItem('pp-onb','1')}catch(e){}return renderOverlay()}
  if(el.id==='onb-abrir'){UI.help=false;UI.onb=0;return renderOverlay()}
@@ -1424,51 +1076,91 @@ function sanear(){S.calor=clamp(S.calor,0,100);S.esc=clamp(S.esc,0,100);S.resp=c
 
 
 /* ---------- início ---------- */
-function start(data){let d=data&&data.S?data.S:null;if(!d){try{const t=localStorage.getItem('pp-save');if(t)d=JSON.parse(t)}catch(e){}}if(d&&d.v===1)S=d;if(S){delete S.fim;if(typeof S.cargo==='string')S.cargo={id:S.cargo,city:S.cargoCity??S.start,ate:elecWeek(2032),seg:1};if(S.cand&&S.cand.cargo)S.cand={id:S.cand.cargo,city:S.cand.city};S.conq=S.conq||[];S.hist=S.hist||[];S.preso=S.preso||0;S.pausa=S.pausa||0;S.ineleg=S.ineleg||0;S.seg2=S.seg2||null;S.ap=Math.min(S.ap,apMax());if(S.ori==='cria'&&!S.car)S.car={cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu grupo',chefe:null,traco:'justo',rival:pick(NOMES.rua),padrinho:'a1',trib:0};if(S.ori==='raul'&&!S.car&&!S.raulFim)S.car={k:'r',cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu esquema',chefe:null,traco:'justo',rival:pick(NOMES.jov),padrinho:'a1',trib:0,centrais:1};S.zap=S.zap||[];S.posts=S.posts||[];S.bio=S.bio||[];S.ext=S.ext||[];if(!S.clima)sortearClima();UI.city=S.start}render()}
+function start(data){let d=data&&data.S?data.S:null;if(!d){try{const t=localStorage.getItem('pp-save');if(t)d=JSON.parse(t)}catch(e){}}if(d&&d.v===1&&precisaRaul(d)&&!temRaul()){window.PP_PENDENTE=d;d=null}if(d&&d.v===1)S=d;if(S){delete S.fim;if(typeof S.cargo==='string')S.cargo={id:S.cargo,city:S.cargoCity??S.start,ate:elecWeek(2032),seg:1};if(S.cand&&S.cand.cargo)S.cand={id:S.cand.cargo,city:S.cand.city};S.conq=S.conq||[];S.hist=S.hist||[];S.preso=S.preso||0;S.pausa=S.pausa||0;S.ineleg=S.ineleg||0;S.seg2=S.seg2||null;S.ap=Math.min(S.ap,apMax());if(S.ori==='cria'&&!S.car)S.car={cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu grupo',chefe:null,traco:'justo',rival:pick(NOMES.rua),padrinho:'a1',trib:0};if(S.ori==='raul'&&!S.car&&!S.raulFim)S.car={k:'r',cargo:'dono',sem:99,des:50,susp:0,grupo:'Seu esquema',chefe:null,traco:'justo',rival:pick(NOMES.jov),padrinho:'a1',trib:0,centrais:1};S.zap=S.zap||[];S.posts=S.posts||[];S.bio=S.bio||[];S.ext=S.ext||[];if(!S.clima)sortearClima();UI.city=S.start}render()}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
 <script>
-/* Ponte entre o jogo (iframe) e o site em React.
-   O jogo avisa o site quando salva. O site manda carregar saves, começar jogo novo e quais modos estão liberados. */
+/* Ponte entre o jogo (iframe) e o site.
+   O jogo avisa quando salva, pede o módulo do Modo Raul quando precisa e recebe pacotes de dinheiro.
+   O site manda saves, o módulo do Raul (só para quem tem acesso), pacotes e quais modos estão liberados. */
 (function () {
   if (window.parent === window) return;
   const ORIGEM = location.origin;
   const enviar = m => window.parent.postMessage(Object.assign({ origem: 'poder-paralelo' }, m), ORIGEM);
   let travas = { pagos: [], liberados: [] };
+  let espera = null; // o que fazer quando o módulo do Raul chegar: {acao:'comecar'} ou {acao:'carregar', dados, slot}
+  if (window.PP_PENDENTE) espera = { acao: 'carregar', dados: window.PP_PENDENTE, slot: window.PP_PENDENTE.slotNuvem || null };
+
   const salvarLocal = window.save;
   window.save = function () {
     salvarLocal.apply(this, arguments);
     try { if (S) enviar({ tipo: 'save', dados: S, modo: S.ori, semana: S.w, nome: S.nome || '', slot: S.slotNuvem || null }) } catch (e) { }
   };
+
   function marca() {
     let st = document.getElementById('pp-travas');
     if (!st) { st = document.createElement('style'); st.id = 'pp-travas'; document.head.appendChild(st) }
     st.textContent = travas.pagos.filter(m => !travas.liberados.includes(m)).map(m => `[data-modo="${m}"]::after,[data-ori="${m}"]::after{content:"Assinantes";display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--gold,#e3b341);color:#0a0a0b;font-size:11px;font-weight:700;vertical-align:middle}`).join('');
   }
+  function aviso(txt) { try { toast(txt) } catch (e) { } }
+
+  function carregar(d, slot) {
+    if (slot) d.slotNuvem = slot;
+    if (precisaRaul(d) && !temRaul()) { espera = { acao: 'carregar', dados: d, slot }; enviar({ tipo: 'precisa-modo', modo: 'raul' }); return }
+    try { localStorage.setItem('pp-save', JSON.stringify(d)) } catch (e) { }
+    window.PP_PENDENTE = null; S = null; start({ S: d });
+  }
+  function instalaModulo(codigo) {
+    if (temRaul()) return true;
+    const el = document.createElement('script'); el.textContent = codigo; document.head.appendChild(el);
+    return temRaul();
+  }
+  function creditar(m) {
+    const ok = S && (S.ori === 'cria' || S.ori === 'raul') && !S.fim;
+    if (!ok) return enviar({ tipo: 'creditado', id: m.id, ok: false, motivo: 'Abra um jogo do Cria do bairro ou do Modo Raul para receber o pacote.' });
+    S.compras = S.compras || [];
+    if (!S.compras.includes(m.id)) {
+      const v = Math.round(+m.valor || 0);
+      S.limpo += v; S.compras.push(m.id);
+      log('Pacote recebido: ' + fmtK(v) + ' limpos', (m.rotulo || 'Compra na loja') + '. O dinheiro entrou limpo, sem rastro.', 'info');
+      save(); render(); aviso('Pacote recebido: +' + fmtK(v) + ' limpos');
+    }
+    enviar({ tipo: 'creditado', id: m.id, ok: true });
+  }
+
   window.addEventListener('message', ev => {
-    if (ev.origin !== ORIGEM) return;
+    if (ev.origin !== ORIGEM || ev.source !== window.parent) return;
     const m = ev.data || {};
     if (m.destino !== 'poder-paralelo') return;
-    if (m.tipo === 'carregar' && m.dados) {
-      const d = m.dados; if (m.slot) d.slotNuvem = m.slot;
-      try { localStorage.setItem('pp-save', JSON.stringify(d)) } catch (e) { }
-      S = null; start({ S: d });
-    } else if (m.tipo === 'slot') {
-      if (S) { S.slotNuvem = m.slot || undefined; save() }
-    } else if (m.tipo === 'novo') {
-      try { localStorage.removeItem('pp-save') } catch (e) { }
-      S = null; start({});
-    } else if (m.tipo === 'travas') {
-      travas = { pagos: m.pagos || [], liberados: m.liberados || [] }; marca();
+    if (m.tipo === 'carregar' && m.dados) carregar(m.dados, m.slot);
+    else if (m.tipo === 'slot') { if (S) { S.slotNuvem = m.slot || undefined; save() } }
+    else if (m.tipo === 'novo') { try { localStorage.removeItem('pp-save') } catch (e) { } window.PP_PENDENTE = null; espera = null; S = null; start({}) }
+    else if (m.tipo === 'travas') { travas = { pagos: m.pagos || [], liberados: m.liberados || [] }; marca() }
+    else if (m.tipo === 'modulo' && m.modo === 'raul' && typeof m.codigo === 'string') {
+      if (!instalaModulo(m.codigo)) { enviar({ tipo: 'modulo-erro', modo: 'raul' }); return }
+      enviar({ tipo: 'modulo-ok', modo: 'raul' });
+      const e = espera; espera = null;
+      if (e && e.acao === 'carregar') carregar(e.dados, e.slot);
+      else if (e && e.acao === 'comecar') { const b = document.getElementById('comecar'); if (b) b.click() }
     }
+    else if (m.tipo === 'modulo-negado') {
+      espera = null;
+      if (window.PP_PENDENTE) aviso('Este save é do Modo Raul. Assine para continuar.');
+    }
+    else if (m.tipo === 'creditar' && m.id) creditar(m);
   });
+
   document.addEventListener('click', ev => {
     if (!ev.target.closest('#comecar') || typeof UI === 'undefined' || !UI.pick) return;
-    const modo = UI.pick.modo === 'raul' ? 'raul' : UI.pick.ori;
-    if (travas.pagos.includes(modo) && !travas.liberados.includes(modo)) { ev.stopPropagation(); ev.preventDefault(); enviar({ tipo: 'assinar', modo }) }
+    if (UI.pick.modo !== 'raul' || temRaul()) return;
+    ev.stopPropagation(); ev.preventDefault();
+    espera = { acao: 'comecar' };
+    enviar({ tipo: 'precisa-modo', modo: 'raul' });
   }, true);
-  enviar({ tipo: 'pronto', temJogo: !!S, modo: S ? S.ori : null, semana: S ? S.w : null, slot: S ? S.slotNuvem || null : null });
+
+  enviar({ tipo: 'pronto', temJogo: !!S, modo: S ? S.ori : null, semana: S ? S.w : null, slot: S ? S.slotNuvem || null : null, temRaul: temRaul(), pendente: window.PP_PENDENTE ? 'raul' : null });
+  if (espera) enviar({ tipo: 'precisa-modo', modo: 'raul' });
 })();
 </script>
 </body>
